@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>COMPARE QUEST</title>
+<meta name="claude:search" content="A 3D browser adventure game for learning English comparisons: comparative and superlative adjectives, as...as, not as...as and less...than. The player picks an avatar, walks and jumps through three realms, collects question crystals, fights a grammar boss and earns gems, with hearts, a timer, combos, hints, Thai explanations, a leaderboard and a teacher results table. Like an educational quiz RPG built with Three.js.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d1b2a;--panel:rgba(13,27,42,.92);--ink:#f4f1e8;--mute:#a9b8c9;--gold:#ffc83d;--coral:#ff5a5f;--sea:#2ec4b6;--ok:#3ddc84;--bad:#ff4d6d;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.5 Kanit,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none}
+canvas{display:block}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:10px 18px;font-weight:600;color:#1a1300;background:var(--gold);transition:transform .12s,filter .12s}
+button:hover{filter:brightness(1.08)}button:active{transform:scale(.96)}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button.ghost{background:rgba(255,255,255,.1);color:var(--ink);border:1px solid rgba(255,255,255,.2)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.hidden{display:none!important}
+.modal{position:fixed;inset:0;display:grid;place-items:center;background:rgba(5,10,20,.55);z-index:20;padding:12px}
+.panel{background:var(--panel);border:2px solid rgba(255,200,61,.35);border-radius:20px;padding:22px;max-width:640px;width:100%;max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+h1,h2,h3{margin:0 0 8px;line-height:1.1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="loading" style="position:fixed;inset:0;display:grid;place-items:center;font-size:22px;z-index:50;background:var(--bg)">กำลังโหลดดินแดนแห่งการเปรียบเทียบ…</div>
+
+<!-- ============ TITLE ============ -->
+<style>
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:10;text-align:center;padding:16px;background:radial-gradient(circle at 50% 40%,transparent 20%,rgba(5,10,20,.7))}
+.logo{font-weight:800;font-size:clamp(40px,9vw,92px);line-height:.95;color:var(--gold);text-shadow:0 4px 0 #b3761a,0 10px 30px rgba(0,0,0,.6);letter-spacing:1px}
+.sub{font-size:clamp(16px,2.6vw,22px);color:#fff;text-shadow:0 2px 8px #000}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.big{font-size:20px;padding:14px 30px}
+</style>
+<div id="title" class="hidden">
+  <div class="logo">COMPARE<br>QUEST</div>
+  <div class="sub">The Ultimate Comparison Challenge<br><small style="color:var(--mute)">รวบรวม Comparison Gems ให้ครบ 3 ชนิด แล้วโค่นบอสแห่งไวยากรณ์!</small></div>
+  <div class="row"><button class="big" id="bStart">⚔️ เริ่มผจญภัย</button></div>
+  <div class="row">
+    <button class="ghost" id="bBoard">🏆 Leaderboard</button>
+    <button class="ghost" id="bGuide1">📖 สรุปไวยากรณ์</button>
+    <button class="ghost" id="bTeacher">👩‍🏫 สำหรับครู</button>
+  </div>
+</div>
+
+<!-- ============ CHARACTER SELECT ============ -->
+<style>
+#select{position:fixed;right:0;top:0;bottom:0;width:min(420px,100%);z-index:10;display:flex;flex-direction:column;justify-content:center;padding:18px}
+#select .panel{max-width:none}
+.avs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.av{background:rgba(255,255,255,.06);border:2px solid transparent;color:var(--ink);padding:10px 6px;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.av.on{border-color:var(--gold);background:rgba(255,200,61,.15)}
+.av i{width:34px;height:34px;border-radius:50%;display:block}
+.av small{color:var(--mute);font-weight:400}
+input[type=text]{font:inherit;font-size:18px;width:100%;padding:12px 14px;border-radius:12px;border:2px solid rgba(255,255,255,.2);background:rgba(0,0,0,.35);color:var(--ink);user-select:text}
+input[type=text]:focus{outline:none;border-color:var(--gold)}
+@media(max-width:700px){#select{top:auto;width:100%;justify-content:flex-end}}
+</style>
+<div id="select" class="hidden">
+  <div class="panel">
+    <h2>เลือกนักผจญภัย</h2>
+    <div style="color:var(--mute)">เลือก Avatar และตั้งชื่อผู้เล่น</div>
+    <div class="avs" id="avs"></div>
+    <div id="avDesc" style="color:var(--mute);min-height:24px;margin-bottom:10px"></div>
+    <label for="pname">ชื่อผู้เล่น</label>
+    <input type="text" id="pname" maxlength="16" placeholder="พิมพ์ชื่อของคุณ" autocomplete="off">
+    <div class="row" style="margin-top:14px;justify-content:space-between">
+      <button class="ghost" id="bBack1">← กลับ</button>
+      <button id="bGo">ออกเดินทาง ➜</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ HUD ============ -->
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+#hud .bar{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:10px;flex-wrap:wrap}
+.chip{pointer-events:auto;background:var(--panel);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:6px 12px;display:flex;align-items:center;gap:8px;font-weight:600}
+.chip small{color:var(--mute);font-weight:400}
+#hud .btns{display:flex;gap:6px;pointer-events:auto}
+#hud .btns button{min-height:40px;padding:6px 10px;background:var(--panel);color:var(--ink);border:1px solid rgba(255,255,255,.15)}
+.gemdot{width:16px;height:16px;transform:rotate(45deg);border-radius:3px;background:#333;border:1px solid #666;display:inline-block}
+#mission{position:absolute;left:10px;top:64px;font-size:14px;max-width:60vw}
+#bossbar{position:absolute;left:50%;top:70px;transform:translateX(-50%);width:min(420px,80vw);text-align:center;font-weight:800;color:#ffb3c1;text-shadow:0 2px 6px #000}
+#bossbar .t{height:16px;border-radius:8px;background:rgba(0,0,0,.6);border:2px solid #ff4d6d;overflow:hidden;margin-top:4px}
+#bossbar .f{height:100%;background:linear-gradient(90deg,#ff4d6d,#ff9f1c);transition:width .4s}
+#prompt{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);background:var(--panel);border:2px solid var(--gold);padding:10px 18px;border-radius:14px;font-weight:600;text-align:center;max-width:90vw}
+#combo{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font-size:44px;font-weight:800;color:var(--gold);text-shadow:0 4px 0 #b3761a,0 0 20px #000;opacity:0;pointer-events:none}
+#combo.pop{animation:pop 1.2s ease-out}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-90%) scale(1)}}
+#flash{position:fixed;inset:0;background:#ff1a3c;opacity:0;pointer-events:none;z-index:4;transition:opacity .35s}
+#help{position:absolute;left:10px;bottom:10px;font-size:13px;color:var(--mute);background:rgba(0,0,0,.35);padding:6px 10px;border-radius:10px}
+/* touch */
+#touch{position:fixed;inset:auto 0 0 0;height:180px;z-index:6;pointer-events:none}
+#joy{position:absolute;left:24px;bottom:24px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.25);pointer-events:auto;touch-action:none}
+#knob{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:rgba(255,200,61,.8)}
+#tbtns{position:absolute;right:20px;bottom:24px;display:flex;gap:14px;pointer-events:auto}
+#tbtns button{width:72px;height:72px;border-radius:50%;font-size:28px;padding:0;background:rgba(255,255,255,.15);color:#fff;border:2px solid rgba(255,255,255,.35)}
+#tbtns #tAct{background:rgba(255,200,61,.85);color:#1a1300}
+</style>
+<div id="hud" class="hidden">
+  <div class="bar">
+    <div class="chip" id="hPlayer"></div>
+    <div class="chip"><span id="hHearts"></span><span id="hScore"></span><span id="hCombo"></span></div>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
+      <div class="chip" id="hGems" title="Comparison Gems"></div>
+      <div class="btns">
+        <button id="bMap" title="แผนที่ / เลือกด่าน">🗺️</button>
+        <button id="bGuide" title="สรุปไวยากรณ์">📖</button>
+        <button id="bMusic" title="เพลง">🎵</button>
+        <button id="bSfx" title="เสียง">🔊</button>
+        <button id="bPause" title="หยุดชั่วคราว">⏸</button>
+      </div>
+    </div>
+  </div>
+  <div class="chip" id="mission"></div>
+  <div id="bossbar" class="hidden">GRAMMAR GOLEM<div class="t"><div class="f" id="bossFill"></div></div></div>
+  <div id="prompt" class="hidden"></div>
+  <div id="combo"></div>
+  <div id="help">WASD / ลูกศร = เดิน · Space = กระโดด · E = โต้ตอบ</div>
+</div>
+<div id="flash"></div>
+<div id="touch" class="hidden"><div id="joy"><div id="knob"></div></div><div id="tbtns"><button id="tJump">⤒</button><button id="tAct">✋</button></div></div>
+
+<!-- ============ QUIZ ============ -->
+<style>
+.quiz{max-width:680px}
+.qtop{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--mute)}
+.tag{background:var(--sea);color:#04201d;padding:2px 10px;border-radius:999px;font-weight:600}
+.timer{height:10px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden;margin:10px 0 4px}
+#tbar{height:100%;background:var(--gold);width:100%}
+#tbar.low{background:var(--bad)}
+#qtext{font-size:clamp(20px,3.4vw,26px);font-weight:600;margin:12px 0}
+.blank{display:inline-block;min-width:90px;border-bottom:3px solid var(--gold);color:var(--gold);text-align:center}
+.opts{display:grid;gap:10px}
+.opt{background:rgba(255,255,255,.08);color:var(--ink);text-align:left;border:2px solid rgba(255,255,255,.15);font-size:18px}
+.opt.ok{background:rgba(61,220,132,.25);border-color:var(--ok)}
+.opt.no{background:rgba(255,77,109,.25);border-color:var(--bad)}
+.sit{background:rgba(46,196,182,.12);border-left:4px solid var(--sea);padding:10px 14px;border-radius:10px;font-size:17px}
+.chart{display:grid;gap:8px;margin:8px 0;background:rgba(0,0,0,.25);padding:12px;border-radius:12px}
+.chart .r{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px;align-items:center}
+.chart .b{height:26px;border-radius:6px;background:linear-gradient(90deg,var(--sea),var(--gold));display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font-weight:600;color:#08131f;font-size:14px;white-space:nowrap}
+.zone{min-height:56px;border:2px dashed rgba(255,255,255,.25);border-radius:12px;padding:8px;display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.tile{background:#fff;color:#14213d;min-height:40px;padding:6px 12px;font-size:17px}
+.tile.dim{opacity:.25}
+.seg{background:rgba(255,255,255,.1);color:var(--ink);border:2px solid rgba(255,255,255,.25);font-size:19px}
+.fb{margin-top:14px;padding:14px;border-radius:14px;background:rgba(255,255,255,.06)}
+.fb.good{border:2px solid var(--ok)}.fb.badfb{border:2px solid var(--bad)}
+.fb h3{font-size:22px}
+.hintbox{margin-top:10px;padding:10px 12px;background:rgba(255,200,61,.12);border-left:4px solid var(--gold);border-radius:8px}
+</style>
+<div id="quiz" class="modal hidden"><div class="panel quiz">
+  <div class="qtop"><span class="tag" id="qtag"></span><span id="qnum"></span><span id="qpts"></span></div>
+  <div class="timer"><div id="tbar"></div></div>
+  <div style="font-size:13px;color:var(--mute)" id="ttext"></div>
+  <div id="qsit"></div>
+  <div id="qtext"></div>
+  <div id="qbody"></div>
+  <div id="qhint" class="hintbox hidden"></div>
+  <div class="row" style="justify-content:flex-start;margin-top:12px"><button class="ghost" id="hintBtn">💡 Hint</button></div>
+  <div id="qfb" class="hidden"></div>
+</div></div>
+
+<!-- ============ GENERIC OVERLAY (map, results, board, teacher, guide) ============ -->
+<style>
+.lvcards{display:grid;gap:10px;margin:12px 0}
+.lvc{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;background:rgba(255,255,255,.06);border-radius:14px;padding:12px;border:2px solid transparent}
+.lvc.cur{border-color:var(--gold)}
+.lvc .ic{font-size:36px;text-align:center}
+.lvc small{color:var(--mute)}
+.prog{height:8px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:4px}
+.prog i{display:block;height:100%;background:var(--gold)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 6px;border-bottom:1px solid rgba(255,255,255,.1);text-align:left}
+th{color:var(--gold);font-weight:600}
+tr.me td{background:rgba(255,200,61,.15)}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}
+.stat div{background:rgba(255,255,255,.06);border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-size:28px;color:var(--gold)}
+.gem{width:70px;height:70px;margin:10px auto 16px;transform:rotate(45deg);border-radius:10px;animation:spin 2.4s ease-in-out infinite;box-shadow:0 0 30px currentColor}
+@keyframes spin{0%,100%{transform:rotate(45deg) scale(1)}50%{transform:rotate(225deg) scale(1.15)}}
+.rank{font-size:34px;font-weight:800;color:var(--gold);text-align:center}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+<div id="ov" class="modal hidden"><div class="panel" id="ovp"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+/* =====================================================================
+   DATA — LEVELS & QUESTIONS
+   ===================================================================== */
+const LV = [
+  {name:'Comparative Kingdom', th:'อาณาจักรขั้นกว่า', diff:'Easy', pts:10, n:10, time:15, max:100, icon:'🏰',
+   gem:{name:'Ruby of Comparison', hex:0xff3b6b, css:'#ff3b6b'},
+   mission:{text:'ภารกิจ: ตอบถูกอย่างน้อย 8 ข้อ (+10)', ok:r=>r.correct>=8},
+   goal:'เก็บคริสตัลคำถามให้ครบ 10 ลูก'},
+  {name:'Superlative Mountain', th:'ภูเขาขั้นสูงสุด', diff:'Medium', pts:20, n:5, time:25, max:100, icon:'🏔️',
+   gem:{name:'Sapphire of Superlative', hex:0x3fa9ff, css:'#3fa9ff'},
+   mission:{text:'ภารกิจ: ผ่านด่านโดยไม่ใช้ Hint (+10)', ok:r=>!r.hintUsed},
+   goal:'กระโดดขึ้นแท่นหิน เก็บคริสตัลให้ครบ 5 ลูก'},
+  {name:'Comparison Boss Battle', th:'ศึกบอสแห่งการเปรียบเทียบ', diff:'Hard', pts:30, n:5, time:30, max:150, icon:'🐉',
+   gem:{name:'Emerald of Equality', hex:0x3ddc84, css:'#3ddc84'},
+   mission:{text:'ภารกิจ: ชนะบอสโดยเสียหัวใจไม่เกิน 1 ดวง (+10)', ok:r=>r.lost<=1},
+   goal:'เข้าใกล้บอสแล้วกด E เพื่อโจมตีด้วยไวยากรณ์ (ตอบถูก 5 ครั้ง)'}
+];
+
+const Q1 = [
+ {t:'mc',tag:'Comparative -er',q:'A lion is ____ than a cat.',o:['strong','stronger','strongest'],a:'stronger',exp:'strong เป็นคำพยางค์เดียว → เติม -er แล้วตามด้วย than เมื่อเปรียบเทียบ 2 สิ่ง',hint:'เปรียบเทียบ 2 สิ่ง + มีคำว่า than'},
+ {t:'mc',tag:'Comparative -ier',q:'An elephant is ____ than a horse.',o:['heavy','heavier','heaviest'],a:'heavier',exp:'คำที่ลงท้ายด้วย พยัญชนะ + y → เปลี่ยน y เป็น i แล้วเติม -er: heavy → heavier',hint:'y → i + er'},
+ {t:'mc',tag:'Comparative -er',q:'My grandfather is ____ than my father.',o:['old','older','oldest'],a:'older',exp:'old → older + than ใช้เปรียบเทียบอายุของ 2 คน',hint:'มี than → ขั้นกว่า'},
+ {t:'mc',tag:'Comparative -er',q:'A cheetah runs ____ than a dog.',o:['fast','faster','fastest'],a:'faster',exp:'fast → faster ใช้เปรียบเทียบความเร็วของ 2 สิ่ง',hint:'มี than → ขั้นกว่า'},
+ {t:'mc',tag:'Double consonant',q:'The sun is ____ than the moon.',o:['big','biger','bigger'],a:'bigger',exp:'big ลงท้ายแบบ พยัญชนะ-สระ-พยัญชนะ (CVC) → ซ้อนพยัญชนะตัวท้าย แล้วเติม -er: big → bigger',hint:'คำ CVC สั้น ๆ ต้องซ้อนตัวสะกด'},
+ {t:'mc',tag:'more + adj',q:'Math is ____ than English for me.',o:['difficult','more difficult','difficulter'],a:'more difficult',exp:'difficult มี 3 พยางค์ → ใช้ more + adj + than ห้ามเติม -er',hint:'คำยาวหลายพยางค์ใช้ more'},
+ {t:'mc',tag:'Comparative -er',q:'This bag is ____ than that one.',o:['more cheap','cheaper','cheapest'],a:'cheaper',exp:'cheap พยางค์เดียว → cheaper ไม่ใช้ more กับคำพยางค์เดียว',hint:'คำพยางค์เดียว + er'},
+ {t:'mc',tag:'Double consonant',q:'Today is ____ than yesterday.',o:['hot','hoter','hotter'],a:'hotter',exp:'hot เป็นคำ CVC → ซ้อน t แล้วเติม -er: hotter',hint:'ซ้อนตัวสะกด'},
+ {t:'mc',tag:'Irregular',q:'My score was ____ than yours.',o:['bad','badder','worse'],a:'worse',exp:'bad เป็นคำผิดรูป (irregular): bad → worse → the worst',hint:'bad เปลี่ยนรูปพิเศษ'},
+ {t:'mc',tag:'Comparative -er',q:'A giraffe is ____ than a zebra.',o:['tall','taller','more tall'],a:'taller',exp:'tall → taller (ไม่ใช้ more กับคำพยางค์เดียว)',hint:'คำพยางค์เดียว + er'},
+ {t:'mc',tag:'more + adj',q:'This movie is ____ than the book.',o:['more interesting','interestinger','most interesting'],a:'more interesting',exp:'interesting มีหลายพยางค์ → more interesting than',hint:'มี than + คำยาว'},
+ {t:'mc',tag:'Irregular',q:'Her English is ____ than mine.',o:['good','better','gooder'],a:'better',exp:'good เป็นคำผิดรูป: good → better → the best',hint:'good เปลี่ยนรูปพิเศษ'},
+ {t:'fill',tag:'Fill in',q:'A mouse is ____ (small) than a rabbit.',a:['smaller'],exp:'small พยางค์เดียว → smaller',hint:'เติม -er'},
+ {t:'fill',tag:'Fill in',q:'Bangkok is ____ (busy) than my village.',a:['busier'],exp:'busy ลงท้าย พยัญชนะ + y → busier',hint:'y → i + er'},
+ {t:'fill',tag:'Fill in',q:'A plane is ____ (fast) than a train.',a:['faster'],exp:'fast → faster',hint:'เติม -er'},
+ {t:'fill',tag:'Fill in',q:'This road is ____ (dangerous) than that road.',a:['more dangerous'],exp:'dangerous มี 3 พยางค์ → more dangerous',hint:'คำยาว ใช้ 2 คำ'},
+ {t:'fill',tag:'Fill in',q:'A turtle is ____ (slow) than a rabbit.',a:['slower'],exp:'slow → slower',hint:'เติม -er'},
+ {t:'fill',tag:'Fill in',q:'My brother is ____ (young) than me.',a:['younger'],exp:'young → younger',hint:'เติม -er'},
+ {t:'fill',tag:'Fill in',q:'Chiang Mai is ____ (cold) than Bangkok in winter.',a:['colder'],exp:'cold → colder',hint:'เติม -er'},
+ {t:'fill',tag:'Fill in',q:'This phone is ____ (expensive) than my old one.',a:['more expensive'],exp:'expensive มี 3 พยางค์ → more expensive',hint:'คำยาว ใช้ 2 คำ'},
+ {t:'fill',tag:'Fill in',q:'My sister is ____ (pretty) than her doll.',a:['prettier'],exp:'pretty ลงท้าย y → prettier',hint:'y → i + er'},
+ {t:'fill',tag:'Fill in',q:'A river is ____ (wide) than a stream.',a:['wider'],exp:'wide ลงท้ายด้วย e → เติมแค่ -r: wider',hint:'ลงท้าย e เติมแค่ r'}
+];
+
+const Q2 = [
+ {t:'mc',tag:'the + adj-est',q:'Which animal is ____ in the world?',o:['large','larger','the largest'],a:'the largest',exp:'เปรียบเทียบทั้งโลก (มากกว่า 2 สิ่ง) → the + adj-est; large ลงท้าย e เติม -st: the largest',hint:'in the world = ขั้นสูงสุด'},
+ {t:'mc',tag:'the + adj-est',q:'Mount Everest is ____ mountain in the world.',o:['the highest','higher','the most high'],a:'the highest',exp:'high พยางค์เดียว → the highest',hint:'พยางค์เดียว → the ...est'},
+ {t:'mc',tag:'-iest',q:'This is ____ day of my life!',o:['the happiest','the happyest','the most happy'],a:'the happiest',exp:'happy ลงท้าย y → เปลี่ยนเป็น i + est: the happiest',hint:'y → i + est'},
+ {t:'mc',tag:'the most + adj',q:'She is ____ student in our class.',o:['the most intelligent','the intelligentest','more intelligent'],a:'the most intelligent',exp:'intelligent มีหลายพยางค์ → the most intelligent',hint:'คำยาว → the most'},
+ {t:'mc',tag:'Irregular',q:'That was ____ movie I have ever seen.',o:['the worst','the baddest','worse'],a:'the worst',exp:'bad → worse → the worst (คำผิดรูป)',hint:'bad เปลี่ยนรูปพิเศษ'},
+ {t:'mc',tag:'the most + adj',q:'Who is ____ singer in Thailand?',o:['the most famous','the famousest','more famous'],a:'the most famous',exp:'famous มี 2 พยางค์ (ไม่ลงท้าย y) → the most famous',hint:'คำ 2 พยางค์ทั่วไปใช้ the most'},
+ {t:'mc',tag:'Double consonant',q:'Bangkok is ____ city in Thailand.',o:['the biggest','the bigest','bigger'],a:'the biggest',exp:'big เป็น CVC → ซ้อน g: the biggest',hint:'ซ้อนตัวสะกด'},
+ {t:'mc',tag:'Irregular',q:'My dad is ____ cook in our family.',o:['the best','the goodest','better'],a:'the best',exp:'good → better → the best',hint:'good เปลี่ยนรูปพิเศษ'},
+ {t:'mc',tag:'Special word',q:'Of all my friends, Nong lives ____ from school.',o:['the farthest','the farer','the most far'],a:'the farthest',exp:'far เป็นคำพิเศษ: far → farther/further → the farthest/the furthest',hint:'far เปลี่ยนรูปพิเศษ'},
+ {t:'mc',tag:'the most + adj',q:'This is ____ book in the library.',o:['the most useful','the usefulest','more useful'],a:'the most useful',exp:'useful มี 2 พยางค์ → the most useful',hint:'คำ 2 พยางค์ทั่วไปใช้ the most'},
+ {t:'pic',tag:'Picture analysis',chart:{u:'cm',items:[['Tom',165],['Ben',180],['Sam',172]]},q:'Ben is ____ of the three boys.',o:['the tallest','taller','the most tall'],a:'the tallest',exp:'Ben สูง 180 cm มากที่สุดใน 3 คน → the tallest',hint:'ดูแท่งที่ยาวที่สุด'},
+ {t:'pic',tag:'Picture analysis',chart:{u:'฿',items:[['Phone A',5000],['Phone B',12000],['Phone C',25000]]},q:'Phone C is ____ of the three.',o:['the most expensive','the expensivest','more expensive'],a:'the most expensive',exp:'Phone C ราคา 25,000 บาท แพงที่สุด; expensive เป็นคำยาว → the most expensive',hint:'คำยาว → the most'},
+ {t:'pic',tag:'Picture analysis',chart:{u:'km/h',items:[['Car',120],['Bus',80],['Bicycle',25]]},q:'The bicycle is ____ of the three.',o:['the slowest','slower','the most slow'],a:'the slowest',exp:'จักรยานเร็ว 25 km/h ช้าที่สุด → the slowest',hint:'หาแท่งที่สั้นที่สุด'},
+ {t:'pic',tag:'Picture analysis',chart:{u:'years',items:[['Grandma',78],['Mom',45],['Lily',12]]},q:'Lily is ____ in her family.',o:['the youngest','younger','the most young'],a:'the youngest',exp:'Lily อายุ 12 ปี น้อยที่สุดในครอบครัว → the youngest',hint:'หาอายุน้อยที่สุด'},
+ {t:'pic',tag:'Picture analysis',chart:{u:'kg',items:[['Box A',2],['Box B',10],['Box C',6]]},q:'Box B is ____ of the three boxes.',o:['the heaviest','the heavyest','heavier'],a:'the heaviest',exp:'Box B หนัก 10 kg มากที่สุด; heavy → the heaviest (y → i)',hint:'y → i + est'},
+ {t:'order',tag:'Word order',q:'เรียงคำให้เป็นประโยคที่ถูกต้อง',w:['The','Nile','is','the','longest','river','in','the','world.'],a:['The Nile is the longest river in the world.'],exp:'โครงสร้าง: Subject + is + the + adj-est + noun + in the world',hint:'เริ่มด้วย The Nile is the ...'},
+ {t:'order',tag:'Word order',q:'เรียงคำให้เป็นประโยคที่ถูกต้อง',w:['This','is','the','most','beautiful','beach','in','Thailand.'],a:['This is the most beautiful beach in Thailand.'],exp:'beautiful เป็นคำยาว → the most beautiful + noun',hint:'เริ่มด้วย This is the most ...'},
+ {t:'order',tag:'Word order',q:'เรียงคำให้เป็นประโยคที่ถูกต้อง',w:['She','is','the','best','player','on','the','team.'],a:['She is the best player on the team.'],exp:'good → the best (คำผิดรูป) + noun',hint:'เริ่มด้วย She is the best ...'},
+ {t:'order',tag:'Word order',q:'เรียงคำให้เป็นประโยคที่ถูกต้อง',w:['Today','is','the','hottest','day','of','the','year.'],a:['Today is the hottest day of the year.'],exp:'hot → the hottest (ซ้อน t) + of the year',hint:'เริ่มด้วย Today is the ...'},
+ {t:'order',tag:'Word order',q:'เรียงคำให้เป็นประโยคที่ถูกต้อง',w:['Blue','whales','are','the','biggest','animals','on','Earth.'],a:['Blue whales are the biggest animals on Earth.'],exp:'big → the biggest; ประธานพหูพจน์ใช้ are',hint:'เริ่มด้วย Blue whales are ...'}
+];
+
+const Q3 = [
+ {t:'err',k:'err',tag:'Error detection',q:'แตะส่วนที่ผิดในประโยค',seg:['This book','is','more cheaper','than','that book.'],bad:2,fix:'This book is cheaper than that book.',exp:'ห้ามใช้ more คู่กับ -er (double comparative). cheap พยางค์เดียว → cheaper',hint:'ดูคำที่ใช้ขั้นกว่า 2 ชั้น'},
+ {t:'err',k:'err',tag:'Error detection',q:'แตะส่วนที่ผิดในประโยค',seg:['She','is','the most tallest','girl','in the class.'],bad:2,fix:'She is the tallest girl in the class.',exp:'ห้ามใช้ most คู่กับ -est → the tallest',hint:'ขั้นสูงสุดซ้อน 2 ชั้น'},
+ {t:'err',k:'err',tag:'Error detection',q:'แตะส่วนที่ผิดในประโยค',seg:['He','is','as','taller','as','his father.'],bad:3,fix:'He is as tall as his father.',exp:'as + adj (รูปปกติ) + as ห้ามใช้รูป -er: as tall as',hint:'as...as ใช้คำคุณศัพท์รูปปกติ'},
+ {t:'err',k:'err',tag:'Error detection',q:'แตะส่วนที่ผิดในประโยค',seg:['This test','is','not as','easier','as','that one.'],bad:3,fix:'This test is not as easy as that one.',exp:'not as + adj (รูปปกติ) + as → not as easy as',hint:'not as...as ใช้รูปปกติ'},
+ {t:'err',k:'err',tag:'Error detection',q:'แตะส่วนที่ผิดในประโยค',seg:['My phone','is','less expensive','as','yours.'],bad:3,fix:'My phone is less expensive than yours.',exp:'less + adj ต้องตามด้วย than ไม่ใช่ as',hint:'less ... ต้องคู่กับคำไหน?'},
+ {t:'err',k:'err',tag:'Error detection',q:'แตะส่วนที่ผิดในประโยค',seg:['Today','is','gooder','than','yesterday.'],bad:2,fix:'Today is better than yesterday.',exp:'good เป็นคำผิดรูป → better',hint:'คำผิดรูป'},
+ {t:'err',k:'err',tag:'Error detection',q:'แตะส่วนที่ผิดในประโยค',seg:['Everest','is','the higher','mountain','in the world.'],bad:2,fix:'Everest is the highest mountain in the world.',exp:'in the world = เปรียบเทียบทั้งกลุ่ม → ขั้นสูงสุด the highest',hint:'in the world ต้องใช้ขั้นไหน?'},
+ {t:'err',k:'err',tag:'Error detection',q:'แตะส่วนที่ผิดในประโยค',seg:['She','is','more tall','than','me.'],bad:2,fix:'She is taller than me.',exp:'tall พยางค์เดียว → taller ไม่ใช้ more',hint:'คำพยางค์เดียว'},
+ {t:'mc',k:'corr',tag:'Correct the sentence',sit:'❌ This book is more cheaper than that book.',q:'เลือกประโยคที่แก้ไขถูกต้อง',o:['This book is cheaper than that book.','This book is most cheap than that book.','This book is more cheap than that book.'],a:'This book is cheaper than that book.',exp:'cheap พยางค์เดียว → cheaper than; ตัด more ออก',hint:'คำพยางค์เดียว + er'},
+ {t:'mc',k:'corr',tag:'Correct the sentence',sit:'❌ He is the more famous actor in Thailand.',q:'เลือกประโยคที่แก้ไขถูกต้อง',o:['He is the most famous actor in Thailand.','He is the famousest actor in Thailand.','He is more famous actor in Thailand.'],a:'He is the most famous actor in Thailand.',exp:'เปรียบเทียบกับทั้งประเทศ → ขั้นสูงสุด the most famous',hint:'in Thailand = ทั้งกลุ่ม'},
+ {t:'mc',k:'corr',tag:'Correct the sentence',sit:'❌ My bag is as heavier as yours.',q:'เลือกประโยคที่แก้ไขถูกต้อง',o:['My bag is as heavy as yours.','My bag is as heaviest as yours.','My bag is heavy as yours.'],a:'My bag is as heavy as yours.',exp:'as + adj รูปปกติ + as',hint:'as...as ใช้รูปปกติ'},
+ {t:'mc',k:'corr',tag:'Correct the sentence',sit:'❌ This chair is less comfortable that the sofa.',q:'เลือกประโยคที่แก้ไขถูกต้อง',o:['This chair is less comfortable than the sofa.','This chair is less comfortabler than the sofa.','This chair is less comfortable as the sofa.'],a:'This chair is less comfortable than the sofa.',exp:'less + adj + than (ไม่ใช่ that หรือ as)',hint:'less คู่กับ than'},
+ {t:'mc',k:'corr',tag:'Correct the sentence',sit:'❌ The test was not as more difficult as I thought.',q:'เลือกประโยคที่แก้ไขถูกต้อง',o:['The test was not as difficult as I thought.','The test was not as most difficult as I thought.','The test was not difficult as I thought.'],a:'The test was not as difficult as I thought.',exp:'not as + adj รูปปกติ + as ห้ามมี more',hint:'ตัดคำที่เกินออก'},
+ {t:'mc',k:'sit',tag:'Situation · Equality',sit:'🧍 Ploy สูง 150 cm   🧍 Mint สูง 150 cm',q:'เลือกประโยคที่บรรยายสถานการณ์ได้ถูกต้อง',o:['Ploy is as tall as Mint.','Ploy is taller than Mint.','Ploy is as taller as Mint.'],a:'Ploy is as tall as Mint.',exp:'สองคนสูงเท่ากัน → as + adj + as',hint:'เท่ากัน = as...as'},
+ {t:'mc',k:'sit',tag:'Situation · Inferiority',sit:'🚌 ตั๋วรถเมล์ 20 บาท   🚕 แท็กซี่ 150 บาท',q:'เลือกประโยคที่บรรยายสถานการณ์ได้ถูกต้อง',o:['The bus is less expensive than the taxi.','The taxi is less expensive than the bus.','The bus is less expensiver than the taxi.'],a:'The bus is less expensive than the taxi.',exp:'รถเมล์ถูกกว่า → less expensive than (แพงน้อยกว่า)',hint:'อะไรแพงน้อยกว่า?'},
+ {t:'mc',k:'sit',tag:'Situation · Inequality',sit:'📝 Test A: ง่าย   📝 Test B: ง่ายมาก',q:'เลือกประโยคที่บรรยายสถานการณ์ได้ถูกต้อง',o:['Test A is not as easy as Test B.','Test B is not as easy as Test A.','Test A is not as easier as Test B.'],a:'Test A is not as easy as Test B.',exp:'Test A ง่ายน้อยกว่า B → Test A is not as easy as Test B',hint:'อันไหนง่ายไม่เท่า?'},
+ {t:'mc',k:'sit',tag:'Situation · Superlative',sit:'🔋 Phone A: 1 วัน   🔋 Phone B: 2 วัน   🔋 Phone C: 3 วัน',q:'เลือกประโยคที่บรรยายสถานการณ์ได้ถูกต้อง',o:['Phone C has the longest battery life.','Phone A has the longest battery life.','Phone C has the most long battery life.'],a:'Phone C has the longest battery life.',exp:'Phone C แบตอยู่ได้นานที่สุดใน 3 เครื่อง → the longest',hint:'3 สิ่งขึ้นไป → ขั้นสูงสุด'},
+ {t:'mc',k:'sit',tag:'Situation · Inequality',sit:'🏎️ Car A: 200 km/h   🚗 Car B: 180 km/h',q:'เลือกประโยคที่บรรยายสถานการณ์ได้ถูกต้อง',o:['Car B is not as fast as Car A.','Car A is not as fast as Car B.','Car B is not as faster as Car A.'],a:'Car B is not as fast as Car A.',exp:'Car B ช้ากว่า → not as fast as Car A',hint:'คันไหนเร็วไม่เท่า?'},
+ {t:'mc',k:'sit',tag:'Situation · Inferiority',sit:'🎬 Movie A: ⭐⭐⭐⭐⭐ ตื่นเต้นมาก   🎬 Movie B: ⭐⭐⭐',q:'เลือกประโยคที่บรรยายสถานการณ์ได้ถูกต้อง',o:['Movie B is less exciting than Movie A.','Movie A is less exciting than Movie B.','Movie B is less excitinger than Movie A.'],a:'Movie B is less exciting than Movie A.',exp:'Movie B ตื่นเต้นน้อยกว่า → less exciting than',hint:'less + adj รูปปกติ + than'},
+ {t:'order',k:'order',tag:'Build a sentence',sit:'🏠 ห้องของฉัน 12 m²   🏠 ห้องของเธอ 12 m²',q:'เรียงคำให้เป็นประโยคที่บรรยายสถานการณ์',w:['My','room','is','as','big','as','your','room.'],a:['My room is as big as your room.'],exp:'ขนาดเท่ากัน → as big as',hint:'เริ่มด้วย My room is as ...'},
+ {t:'order',k:'order',tag:'Build a sentence',sit:'🎮 This game: สนุกน้อย   🎮 That game: สนุกมาก',q:'เรียงคำให้เป็นประโยคที่บรรยายสถานการณ์',w:['This','game','is','less','exciting','than','that','one.'],a:['This game is less exciting than that one.'],exp:'สนุกน้อยกว่า → less exciting than',hint:'เริ่มด้วย This game is less ...'}
+];
+
+/* =====================================================================
+   UTILITIES, STORAGE, AUDIO
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s).toLowerCase().replace(/\s+/g, ' ').trim();
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+
+let AC = null, master = null;
+const snd = { music: true, sfx: true };
+function audio() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = .9; master.connect(AC.destination); } catch (e) {} }
+  if (AC && AC.state === 'suspended') AC.resume();
+}
+function tone(f, d, type = 'sine', v = .1, delay = 0, music = false) {
+  if (!AC || (music ? !snd.music : !snd.sfx)) return;
+  const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + d + .05);
+}
+const mid = n => 440 * Math.pow(2, (n - 69) / 12);
+const SFX = {
+  ok() { [72, 76, 79, 84].forEach((n, i) => tone(mid(n), .18, 'triangle', .14, i * .07)); },
+  bad() { tone(160, .35, 'sawtooth', .1); tone(120, .4, 'sawtooth', .08, .12); },
+  jump() { tone(420, .12, 'square', .04); tone(640, .1, 'square', .03, .05); },
+  orb() { tone(mid(88), .12, 'sine', .1); tone(mid(91), .2, 'sine', .08, .06); },
+  gem() { [60, 64, 67, 72, 76, 79, 84].forEach((n, i) => tone(mid(n), .3, 'triangle', .12, i * .09)); },
+  hit() { tone(90, .3, 'square', .12); tone(60, .4, 'sawtooth', .1, .05); },
+  click() { tone(700, .05, 'square', .04); },
+  roar() { tone(70, .7, 'sawtooth', .12); tone(55, .8, 'square', .08, .1); }
+};
+const MUS = {
+  hub:  { mel: [72,0,76,79,0,76,74,0,72,0,67,69,72,0,0,0], bass: [48,55,53,55] },
+  k0:   { mel: [67,72,76,72,74,77,81,77,76,79,84,79,77,74,72,0], bass: [48,53,55,48] },
+  k1:   { mel: [76,0,79,0,81,0,84,0,83,0,79,0,76,0,74,0], bass: [45,52,48,43] },
+  k2:   { mel: [69,72,69,75,74,72,69,0,69,72,76,75,74,72,71,0], bass: [45,45,44,44] }
+};
+let musKey = 'hub', musStep = 0;
+setInterval(() => {
+  if (!AC || !snd.music || document.hidden) return;
+  const m = MUS[musKey]; const n = m.mel[musStep % m.mel.length];
+  if (n) tone(mid(n), .2, 'triangle', .035, 0, true);
+  if (musStep % 4 === 0) { const b = m.bass[(musStep / 4 | 0) % m.bass.length]; tone(mid(b), .5, 'sine', .06, 0, true); }
+  musStep++;
+}, musKey === 'k2' ? 170 : 210);
+
+/* =====================================================================
+   GAME STATE
+   ===================================================================== */
+const AVATARS = [
+  { name: 'Knight', th: 'อัศวินผู้กล้า — แข็งแกร่ง มั่นคง', body: 0x2f6fde, trim: 0xd6dde8, css: '#2f6fde' },
+  { name: 'Mage', th: 'นักเวทแห่งไวยากรณ์ — ฉลาดหลักแหลม', body: 0x7d4bd8, trim: 0xffc83d, css: '#7d4bd8' },
+  { name: 'Ranger', th: 'นักธนูพเนจร — ว่องไว แม่นยำ', body: 0x2e9e5b, trim: 0x8a5a2b, css: '#2e9e5b' }
+];
+const G = {
+  mode: 'title', name: '', avatar: 0, best: [null, null, null], unlocked: 1,
+  run: null, quiz: null, paused: false, scene: 'hub', seenHelp: false
+};
+function saveProgress() { store.set('cq_progress', { name: G.name, avatar: G.avatar, best: G.best, unlocked: G.unlocked }); }
+function loadProgress() { const p = store.get('cq_progress', null); if (p) { G.name = p.name || ''; G.avatar = p.avatar || 0; G.best = p.best || [null, null, null]; G.unlocked = p.unlocked || 1; } }
+loadProgress();
+window.claude?.hot?.snapshot?.(() => ({ name: G.name, avatar: G.avatar, best: G.best, unlocked: G.unlocked }));
+
+const totalBonus = () => Math.min(50, G.best.reduce((s, b) => s + (b ? b.bonus : 0), 0));
+const totalScore = () => G.best.reduce((s, b) => s + (b ? b.score : 0), 0) + totalBonus();
+function rankOf(s) { return s >= 320 ? 'Comparison Master' : s >= 240 ? 'Grammar Expert' : s >= 160 ? 'Rising Explorer' : 'Beginner Explorer'; }
+const rankTh = { 'Comparison Master': 'ปรมาจารย์แห่งการเปรียบเทียบ', 'Grammar Expert': 'ผู้เชี่ยวชาญไวยากรณ์', 'Rising Explorer': 'นักสำรวจดาวรุ่ง', 'Beginner Explorer': 'นักสำรวจมือใหม่' };
+
+/* =====================================================================
+   THREE.JS SETUP
+   ===================================================================== */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, .1, 400);
+const hemi = new THREE.HemisphereLight(0xffffff, 0x445533, .75); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, .95);
+sun.position.set(18, 30, 14); sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -36, right: 36, top: 36, bottom: -36, near: 1, far: 90 });
+scene.add(sun);
+let world = new THREE.Group(); scene.add(world);
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+
+const M = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .85, flatShading: true }, o));
+function put(geo, mat, x = 0, y = 0, z = 0, parent = world) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; }
+function label(text, fg = '#fff', bg = 'rgba(13,27,42,.82)', sc = 1) {
+  const c = document.createElement('canvas'); c.width = 768; c.height = 160; const x = c.getContext('2d');
+  x.font = '600 60px Kanit, sans-serif'; const w = Math.min(760, x.measureText(text).width + 60);
+  x.fillStyle = bg; const L = (768 - w) / 2; x.beginPath();
+  if (x.roundRect) x.roundRect(L, 20, w, 120, 30); else x.rect(L, 20, w, 120);
+  x.fill(); x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 384, 84);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false }));
+  s.scale.set(6 * sc, 1.25 * sc, 1); s.renderOrder = 10; return s;
+}
+
+/* ---------- Avatar ---------- */
+function makeAvatar(i) {
+  const A = AVATARS[i], g = new THREE.Group(), skin = M(0xffd2ad), dark = M(0x1d2433);
+  const body = put(new THREE.BoxGeometry(.8, .85, .5), M(A.body), 0, 1.15, 0, g);
+  put(new THREE.BoxGeometry(.84, .14, .54), M(A.trim), 0, .8, 0, g);
+  const head = put(new THREE.SphereGeometry(.34, 16, 12), skin, 0, 1.9, 0, g);
+  put(new THREE.SphereGeometry(.05, 8, 6), dark, -.12, 1.93, .3, g);
+  put(new THREE.SphereGeometry(.05, 8, 6), dark, .12, 1.93, .3, g);
+  const limb = (x, y, h, mat) => { const p = new THREE.Group(); p.position.set(x, y, 0); g.add(p); put(new THREE.BoxGeometry(.26, h, .28), mat, 0, -h / 2, 0, p); return p; };
+  const legL = limb(-.2, .75, .72, dark), legR = limb(.2, .75, .72, dark);
+  const armL = limb(-.53, 1.52, .7, M(A.body)), armR = limb(.53, 1.52, .7, M(A.body));
+  if (i === 0) {
+    put(new THREE.SphereGeometry(.38, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), M(A.trim, { metalness: .6, roughness: .4 }), 0, 1.95, 0, g);
+    put(new THREE.BoxGeometry(.08, .3, .4), M(0xff3b3b), 0, 2.4, -.05, g);
+    put(new THREE.BoxGeometry(.1, .55, .45), M(A.trim, { metalness: .5 }), -.12, -.35, .1, armL);
+    put(new THREE.BoxGeometry(.06, .8, .1), M(0xe8eef7, { metalness: .8, roughness: .3 }), 0, -.75, .15, armR);
+  } else if (i === 1) {
+    put(new THREE.ConeGeometry(.45, 1, 16), M(0x3b1f7a), 0, 2.55, 0, g);
+    put(new THREE.TorusGeometry(.4, .05, 6, 20), M(A.trim), 0, 2.13, 0, g).rotation.x = Math.PI / 2;
+    put(new THREE.CylinderGeometry(.04, .04, 1.5, 6), M(0x8a5a2b), 0, -.5, .15, armR);
+    put(new THREE.OctahedronGeometry(.14), M(0x9ff6ff, { emissive: 0x44ddff, emissiveIntensity: .9 }), 0, .3, .15, armR);
+  } else {
+    put(new THREE.SphereGeometry(.4, 16, 12, 0, Math.PI * 2, 0, Math.PI * .55), M(0x1f6b3d), 0, 1.97, -.06, g);
+    put(new THREE.BoxGeometry(.85, 1, .06), M(0x1f6b3d), 0, 1.15, -.3, g);
+    const bow = put(new THREE.TorusGeometry(.5, .04, 6, 18, Math.PI), M(A.trim), 0, 1.2, -.38, g); bow.rotation.z = Math.PI / 2;
+  }
+  return { g, legL, legR, armL, armR, head, body };
+}
+
+/* =====================================================================
+   WORLD BUILDING
+   ===================================================================== */
+let cols = [], plats = [], acts = [], orbs = [], anims = [], parts = [], shots = [], snow = null, boss = null;
+let BOUND = 26, spawn = new THREE.Vector3(0, 0, 8);
+const player = { av: null, pos: new THREE.Vector3(), vy: 0, ground: true, phase: 0, face: 0 };
+function clearWorld() {
+  scene.remove(world); world = new THREE.Group(); scene.add(world);
+  cols = []; plats = []; acts = []; orbs = []; anims = []; parts = []; shots = []; snow = null; boss = null;
+}
+function ground(col, r = 32) { const m = put(new THREE.CircleGeometry(r, 48), M(col), 0, 0, 0); m.rotation.x = -Math.PI / 2; m.castShadow = false; }
+function tree(x, z, s = 1, leaf = 0x2f9e55) {
+  put(new THREE.CylinderGeometry(.18 * s, .25 * s, 1.2 * s, 6), M(0x7a4b2a), x, .6 * s, z);
+  put(new THREE.ConeGeometry(1.1 * s, 1.8 * s, 7), M(leaf), x, 1.9 * s, z);
+  put(new THREE.ConeGeometry(.8 * s, 1.4 * s, 7), M(leaf), x, 2.8 * s, z);
+  cols.push({ x, z, r: .6 * s });
+}
+function rock(x, z, s = 1, c = 0x8d99ae) { const m = put(new THREE.DodecahedronGeometry(s), M(c), x, s * .5, z); m.rotation.set(Math.random(), Math.random(), 0); cols.push({ x, z, r: s * .9 }); }
+function ringOfTrees(n, r0, r1, leaf) { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + Math.random() * .2, r = r0 + Math.random() * (r1 - r0); tree(Math.cos(a) * r, Math.sin(a) * r, .8 + Math.random() * .6, leaf); } }
+function setSky(top, fogc, fogN, fogF) { scene.background = new THREE.Color(top); scene.fog = new THREE.Fog(fogc, fogN, fogF); }
+
+function makeOrb(x, y, z, idx) {
+  const g = new THREE.Group(); g.position.set(x, y + 1.3, z); world.add(g);
+  const gem = put(new THREE.OctahedronGeometry(.5), M(0xffd166, { emissive: 0xffaa00, emissiveIntensity: .7, roughness: .3 }), 0, 0, 0, g);
+  const ring = put(new THREE.TorusGeometry(.8, .05, 6, 24), new THREE.MeshBasicMaterial({ color: 0xfff3c4 }), 0, 0, 0, g);
+  const lb = label('?', '#1a1300', 'rgba(255,200,61,.95)', .5); lb.position.y = 1.1; g.add(lb);
+  const o = { g, gem, ring, base: y + 1.3, alive: true, idx }; orbs.push(o); return o;
+}
+
+function portal(x, z, lv) {
+  const L = LV[lv], open = lv < G.unlocked, done = !!G.best[lv];
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = Math.atan2(spawn.x - x, spawn.z - z); world.add(g);
+  const col = open ? L.gem.hex : 0x555b66;
+  put(new THREE.TorusGeometry(2, .28, 8, 28), M(col, { emissive: col, emissiveIntensity: open ? .5 : 0 }), 0, 2.4, 0, g);
+  const inner = put(new THREE.CircleGeometry(1.75, 28), new THREE.MeshBasicMaterial({ color: open ? L.gem.hex : 0x22262e, transparent: true, opacity: open ? .55 : .8, side: THREE.DoubleSide }), 0, 2.4, 0, g);
+  put(new THREE.CylinderGeometry(2.4, 2.6, .4, 20), M(0x6b7280), 0, .2, 0, g);
+  const lb = label((open ? '' : '🔒 ') + L.icon + ' ' + L.name + (done ? ' ✓' : ''), '#fff', 'rgba(13,27,42,.85)', .8); lb.position.y = 5.2; g.add(lb);
+  cols.push({ x, z, r: 1.2 });
+  anims.push(t => { inner.material.opacity = open ? .45 + Math.sin(t * 3) * .15 : .8; });
+  acts.push({ kind: 'portal', lv, x, z, r: 3.6, open });
+}
+
+function buildHub() {
+  clearWorld(); G.scene = 'hub'; musKey = 'hub'; BOUND = 26; spawn.set(0, 0, 9);
+  setSky(0x8ecae6, 0xbde0fe, 40, 90); hemi.intensity = .8; sun.intensity = .95; sun.color.set(0xffffff);
+  ground(0x7cc46a, 34);
+  const path = put(new THREE.RingGeometry(4, 6, 40), M(0xd9c59a), 0, .02, 0); path.rotation.x = -Math.PI / 2; path.castShadow = false;
+  // fountain + gem pedestals
+  put(new THREE.CylinderGeometry(3, 3.2, .6, 24), M(0xb8c0cc), 0, .3, 0);
+  const water = put(new THREE.CylinderGeometry(2.6, 2.6, .1, 24), M(0x4cc9f0, { emissive: 0x1677aa, emissiveIntensity: .3 }), 0, .62, 0);
+  put(new THREE.CylinderGeometry(.35, .5, 2, 10), M(0xb8c0cc), 0, 1.4, 0);
+  cols.push({ x: 0, z: 0, r: 3.3 });
+  LV.forEach((L, i) => {
+    const a = -Math.PI / 2 + (i - 1) * 2.1, x = Math.cos(a) * 1.4, z = Math.sin(a) * 1.4;
+    put(new THREE.CylinderGeometry(.25, .3, .5, 8), M(0xe5e7eb), x, 2.4, z);
+    if (G.best[i]) { const gm = put(new THREE.OctahedronGeometry(.35), M(L.gem.hex, { emissive: L.gem.hex, emissiveIntensity: .8, roughness: .2 }), x, 3.1, z); anims.push(t => { gm.rotation.y = t * 2; gm.position.y = 3.1 + Math.sin(t * 2 + i) * .12; }); }
+  });
+  anims.push(t => { water.position.y = .62 + Math.sin(t * 2) * .03; });
+  portal(-13, -5, 0); portal(0, -15, 1); portal(13, -5, 2);
+  ringOfTrees(26, 23, 30);
+  for (let i = 0; i < 40; i++) { const a = Math.random() * 6.28, r = 7 + Math.random() * 14; const f = put(new THREE.SphereGeometry(.12, 6, 4), M([0xff6b6b, 0xffd166, 0xffffff, 0xc77dff][i % 4]), Math.cos(a) * r, .12, Math.sin(a) * r); f.castShadow = false; }
+  const sign = label('ดินแดนแห่งการเปรียบเทียบ', '#1a1300', 'rgba(255,200,61,.95)', 1); sign.position.set(0, 5.5, 0); world.add(sign);
+  placePlayer();
+}
+
+function buildKingdom() {
+  clearWorld(); G.scene = 'k0'; musKey = 'k0'; BOUND = 24; spawn.set(0, 0, 16);
+  setSky(0x9bd3f5, 0xcfe8ff, 40, 90); hemi.intensity = .8; sun.intensity = .95; sun.color.set(0xfff4dd);
+  ground(0x8fd06f, 34);
+  const stone = M(0xc9b79c), roof = M(0xd1495b);
+  put(new THREE.BoxGeometry(26, 5, 2), stone, 0, 2.5, -21);
+  for (let i = -12; i <= 12; i += 2) put(new THREE.BoxGeometry(1, .9, 2.1), stone, i, 5.45, -21);
+  [-13, 13].forEach(x => { put(new THREE.CylinderGeometry(2.2, 2.4, 9, 12), stone, x, 4.5, -20); put(new THREE.ConeGeometry(2.8, 3.5, 12), roof, x, 10.7, -20); });
+  put(new THREE.BoxGeometry(7, 10, 5), stone, 0, 5, -24); put(new THREE.ConeGeometry(4.5, 4, 4), roof, 0, 12, -24).rotation.y = Math.PI / 4;
+  put(new THREE.BoxGeometry(3, 3.6, .3), M(0x5b3a1e), 0, 1.8, -19.9);
+  const flag = put(new THREE.BoxGeometry(1.6, 1, .05), M(0xff3b6b), .8, 15.2, -24); put(new THREE.CylinderGeometry(.06, .06, 3, 6), M(0x333333), 0, 14.5, -24);
+  anims.push(t => { flag.rotation.y = Math.sin(t * 3) * .3; });
+  [[-18, 4], [18, 4], [-17, -9], [17, -9]].forEach(([x, z]) => { put(new THREE.BoxGeometry(3, 2.4, 3), M(0xf4e3c1), x, 1.2, z); put(new THREE.ConeGeometry(2.5, 1.8, 4), roof, x, 3.3, z).rotation.y = Math.PI / 4; cols.push({ x, z, r: 2.2 }); });
+  cols.push({ x: 0, z: -21, r: 0 });
+  ringOfTrees(18, 25, 31);
+  [[-8, 8], [8, 8], [-13, 0], [13, 0], [0, 3], [-5, -6], [5, -6], [-11, -12], [11, -12], [0, -13]].forEach(([x, z], i) => makeOrb(x, 0, z, i));
+  const sign = label('🏰 Comparative Kingdom', '#fff', 'rgba(255,59,107,.9)', 1.1); sign.position.set(0, 7.5, -19); world.add(sign);
+  placePlayer();
+}
+
+function buildMountain() {
+  clearWorld(); G.scene = 'k1'; musKey = 'k1'; BOUND = 24; spawn.set(0, 0, 16);
+  setSky(0xa9c8ea, 0xe3eefb, 30, 85); hemi.intensity = .9; sun.intensity = .9; sun.color.set(0xeaf4ff);
+  ground(0xdfe8f2, 34);
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = 33 + Math.random() * 4, h = 14 + Math.random() * 12;
+    put(new THREE.ConeGeometry(7 + Math.random() * 3, h, 6), M(0x6c7a91), Math.cos(a) * r, h / 2, Math.sin(a) * r);
+    put(new THREE.ConeGeometry(3.2, h * .32, 6), M(0xffffff), Math.cos(a) * r, h * .86, Math.sin(a) * r); }
+  for (let i = 0; i < 10; i++) { const a = Math.random() * 6.28, r = 17 + Math.random() * 6; rock(Math.cos(a) * r, Math.sin(a) * r, .7 + Math.random() * .8); }
+  ringOfTrees(10, 22, 26, 0x2d6a4f);
+  const P = [{ x: -8, z: 2, w: 3.2, d: 3.2, h: 1.0 }, { x: 7, z: -3, w: 3.2, d: 3.2, h: 1.5 }, { x: 0, z: -7, w: 2.4, d: 2.4, h: .8 }, { x: 0, z: -11, w: 3.6, d: 3.6, h: 1.7 }];
+  P.forEach(p => { put(new THREE.BoxGeometry(p.w, p.h, p.d), M(0x8d99ae), p.x, p.h / 2, p.z); put(new THREE.BoxGeometry(p.w + .1, .15, p.d + .1), M(0xffffff), p.x, p.h + .07, p.z); plats.push(p); });
+  makeOrb(-11, 0, 10, 0); makeOrb(11, 0, 7, 1); makeOrb(-8, 1.0, 2, 2); makeOrb(7, 1.5, -3, 3); makeOrb(0, 1.7, -11, 4);
+  const sign = label('🏔️ Superlative Mountain', '#fff', 'rgba(63,169,255,.9)', 1.1); sign.position.set(0, 7, -14); world.add(sign);
+  // snow
+  const n = 500, geo = new THREE.BufferGeometry(), arr = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { arr[i * 3] = (Math.random() - .5) * 60; arr[i * 3 + 1] = Math.random() * 25; arr[i * 3 + 2] = (Math.random() - .5) * 60; }
+  geo.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+  snow = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: .15 })); world.add(snow);
+  placePlayer();
+}
+
+function buildBoss() {
+  clearWorld(); G.scene = 'k2'; musKey = 'k2'; BOUND = 20; spawn.set(0, 0, 13);
+  setSky(0x1b0f2e, 0x2a1440, 25, 70); hemi.intensity = .45; sun.intensity = .7; sun.color.set(0xff9e7a);
+  ground(0x3a2d4f, 34);
+  const lava = put(new THREE.RingGeometry(22, 34, 40), new THREE.MeshBasicMaterial({ color: 0xff5a1f }), 0, .03, 0); lava.rotation.x = -Math.PI / 2;
+  anims.push(t => { lava.material.color.setHSL(.04 + Math.sin(t * 2) * .02, 1, .5); });
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, x = Math.cos(a) * 17, z = Math.sin(a) * 17;
+    put(new THREE.CylinderGeometry(.8, 1, 6, 6), M(0x2b2140), x, 3, z); const c = put(new THREE.OctahedronGeometry(.6), M(0x3ddc84, { emissive: 0x3ddc84, emissiveIntensity: .9 }), x, 6.8, z);
+    anims.push(t => { c.rotation.y = t + i; }); cols.push({ x, z, r: 1.2 }); }
+  // boss
+  const b = new THREE.Group(); b.position.set(0, 0, -8); world.add(b);
+  const skin = M(0x5a2a82, { emissive: 0x220033, emissiveIntensity: .4 });
+  const torso = put(new THREE.SphereGeometry(2.3, 18, 14), skin, 0, 3.2, 0, b);
+  put(new THREE.SphereGeometry(1.4, 14, 10), M(0x8e5bb8), 0, 3, 1.2, b);
+  const eyeM = M(0xffe066, { emissive: 0xffcc00, emissiveIntensity: 1 });
+  put(new THREE.SphereGeometry(.35, 10, 8), eyeM, -.7, 4.2, 1.9, b); put(new THREE.SphereGeometry(.35, 10, 8), eyeM, .7, 4.2, 1.9, b);
+  [-1, 1].forEach(s => { const h = put(new THREE.ConeGeometry(.4, 1.6, 8), M(0xf4e3c1), s * 1.3, 5.6, 0, b); h.rotation.z = -s * .4;
+    put(new THREE.SphereGeometry(.8, 10, 8), skin, s * 2.6, 2.6, .5, b); });
+  put(new THREE.ConeGeometry(.9, 1, 5), M(0xffc83d, { metalness: .7, roughness: .3 }), 0, 5.8, 0, b);
+  const lb = label('👑 GRAMMAR GOLEM', '#ffd6e0', 'rgba(120,20,50,.9)', 1); lb.position.y = 7.6; b.add(lb);
+  boss = { g: b, torso, hp: 5, dead: false, flash: 0 };
+  cols.push({ x: 0, z: -8, r: 3.2 });
+  acts.push({ kind: 'boss', x: 0, z: -8, r: 8.5 });
+  placePlayer();
+}
+
+function placePlayer() {
+  if (player.av) player.av.g.parent && player.av.g.parent.remove(player.av.g);
+  player.av = makeAvatar(G.avatar); world.add(player.av.g);
+  player.pos.copy(spawn); player.vy = 0; player.face = Math.PI;
+  camPos.set(spawn.x, 8, spawn.z + 12);
+}
+
+/* ---------- effects ---------- */
+const pGeo = new THREE.BoxGeometry(.18, .18, .18);
+function burst(p, color, n = 26, sp = 7) {
+  for (let i = 0; i < n; i++) { const m = new THREE.Mesh(pGeo, new THREE.MeshBasicMaterial({ color })); m.position.copy(p); world.add(m);
+    parts.push({ m, v: new THREE.Vector3((Math.random() - .5) * sp, Math.random() * sp, (Math.random() - .5) * sp), life: .9 }); }
+}
+function shoot(from, to, color, cb) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(.4, 14, 10), new THREE.MeshBasicMaterial({ color })); m.position.copy(from); world.add(m);
+  shots.push({ m, a: from.clone(), b: to.clone(), t: 0, cb, color });
+}
+let shake = 0;
+function flashRed() { const f = $('#flash'); f.style.opacity = .45; setTimeout(() => f.style.opacity = 0, 180); shake = .6; }
+function comboPop(text) { const c = $('#combo'); c.textContent = text; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); }
+
+/* =====================================================================
+   INPUT
+   ===================================================================== */
+const keys = {};
+const typing = () => document.activeElement && document.activeElement.tagName === 'INPUT';
+addEventListener('keydown', e => {
+  if (typing()) return;
+  keys[e.code] = true;
+  if (e.code === 'Space') { e.preventDefault(); jump(); }
+  if (e.code === 'KeyE' || e.code === 'Enter') { if (!G.quiz && $('#ov').classList.contains('hidden')) act(); }
+  if (e.code === 'Escape') { if (G.mode === 'play' && !G.quiz) togglePause(); }
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+const joy = { x: 0, y: 0, id: null };
+{
+  const J = $('#joy'), K = $('#knob');
+  J.addEventListener('pointerdown', e => { joy.id = e.pointerId; J.setPointerCapture(e.pointerId); move(e); });
+  J.addEventListener('pointermove', e => { if (joy.id === e.pointerId) move(e); });
+  const end = () => { joy.id = null; joy.x = joy.y = 0; K.style.transform = ''; };
+  J.addEventListener('pointerup', end); J.addEventListener('pointercancel', end);
+  function move(e) { const r = J.getBoundingClientRect(); let dx = e.clientX - r.left - 65, dy = e.clientY - r.top - 65; const d = Math.hypot(dx, dy); if (d > 50) { dx *= 50 / d; dy *= 50 / d; } joy.x = dx / 50; joy.y = dy / 50; K.style.transform = `translate(${dx}px,${dy}px)`; }
+  $('#tJump').addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
+  $('#tAct').addEventListener('pointerdown', e => { e.preventDefault(); act(); });
+}
+const isTouch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
+const canMove = () => G.mode === 'play' && !G.quiz && !G.paused && $('#ov').classList.contains('hidden');
+function jump() { if (!canMove() || !player.ground) return; player.vy = 10; player.ground = false; SFX.jump(); }
+
+let nearAct = null;
+function act() {
+  audio();
+  if (!canMove() || !nearAct) return;
+  if (nearAct.kind === 'portal') { if (nearAct.open) startLevel(nearAct.lv); else { SFX.bad(); } }
+  else if (nearAct.kind === 'boss' && boss && !boss.dead && !G.busy) askNext();
+}
+
+/* =====================================================================
+   LEVEL FLOW
+   ===================================================================== */
+function buildQueue(lv) {
+  if (lv === 0) return shuffle(shuffle(Q1.filter(q => q.t === 'mc')).slice(0, 6).concat(shuffle(Q1.filter(q => q.t === 'fill')).slice(0, 4)));
+  if (lv === 1) { const first = ['mc', 'pic', 'order'].map(t => shuffle(Q2.filter(q => q.t === t))[0]); return shuffle(first.concat(shuffle(Q2.filter(q => !first.includes(q))).slice(0, 2))); }
+  const g = {}; ['err', 'sit', 'corr', 'order'].forEach(k => g[k] = shuffle(Q3.filter(q => q.k === k)));
+  const pat = ['err', 'sit', 'corr', 'err', 'order', 'sit', 'corr', 'err', 'sit', 'order', 'err', 'corr', 'sit', 'err', 'corr', 'sit', 'err', 'err', 'sit', 'corr'];
+  return pat.map(k => g[k].shift()).filter(Boolean);
+}
+function startLevel(lv) {
+  audio(); closeOv();
+  G.run = { lv, queue: buildQueue(lv), qi: 0, hearts: 3, score: 0, combo: 0, comboBonus: 0, correct: 0, answered: 0, lost: 0, hintLeft: 1, hintUsed: false, orb: null };
+  [buildKingdom, buildMountain, buildBoss][lv]();
+  G.mode = 'play'; G.paused = false;
+  $('#bossbar').classList.toggle('hidden', lv !== 2); $('#bossFill').style.width = '100%';
+  updateHUD();
+  showOv(`<h2>${LV[lv].icon} ${LV[lv].name}</h2><div style="color:var(--mute)">${LV[lv].th} · ${LV[lv].diff} · ${LV[lv].pts} คะแนน/ข้อ · ⏱ ${LV[lv].time} วินาที/ข้อ</div>
+    <p>🎯 ${LV[lv].goal}</p><p>⭐ ${LV[lv].mission.text}</p><p style="color:var(--mute)">❤️ มี 3 หัวใจ · ตอบผิดหรือหมดเวลาเสีย 1 ดวง · ตอบถูก 3 ข้อติดได้ Combo +5 · 💡 Hint ได้ 1 ครั้ง</p>
+    <div class="row"><button id="ovGo" class="big">เริ่มภารกิจ!</button></div>`);
+  $('#ovGo').onclick = () => { closeOv(); if (lv === 2) SFX.roar(); };
+}
+function goHub() { G.run = null; closeOv(); buildHub(); G.mode = 'play'; $('#bossbar').classList.add('hidden'); updateHUD(); }
+
+function askNext() {
+  const r = G.run;
+  if (r.qi >= r.queue.length) { r.queue = buildQueue(r.lv); r.qi = 0; }
+  openQuiz(r.queue[r.qi++]);
+}
+
+/* ---------- Quiz UI ---------- */
+function openQuiz(q) {
+  const r = G.run, L = LV[r.lv];
+  G.quiz = { q, done: false, time: L.time, ok: false, order: [] };
+  $('#qtag').textContent = q.tag;
+  $('#qnum').textContent = r.lv < 2 ? `คริสตัล ${r.answered + 1}/${L.n}` : `Boss HP ${boss.hp}/5`;
+  $('#qpts').textContent = `+${L.pts} คะแนน`;
+  $('#qsit').innerHTML = q.sit ? `<div class="sit">${esc(q.sit)}</div>` : '';
+  $('#qtext').innerHTML = esc(q.q).replace('____', '<span class="blank">____</span>');
+  $('#qhint').classList.add('hidden'); $('#qfb').classList.add('hidden');
+  $('#hintBtn').disabled = r.hintLeft < 1; $('#hintBtn').textContent = `💡 Hint (${r.hintLeft})`;
+  const B = $('#qbody');
+  if (q.t === 'mc' || q.t === 'pic') {
+    let h = '';
+    if (q.chart) { const mx = Math.max(...q.chart.items.map(i => i[1])); h += '<div class="chart">' + q.chart.items.map(([n, v]) => `<div class="r"><b>${esc(n)}</b><div class="b" style="width:${Math.max(18, v / mx * 100)}%">${v.toLocaleString()} ${esc(q.chart.u)}</div></div>`).join('') + '</div>'; }
+    h += '<div class="opts">' + shuffle(q.o).map(o => `<button class="opt" data-v="${esc(o)}">${esc(o)}</button>`).join('') + '</div>';
+    B.innerHTML = h;
+    B.querySelectorAll('.opt').forEach(b => b.onclick = () => submit(b.dataset.v === q.a, b));
+  } else if (q.t === 'fill') {
+    B.innerHTML = `<div class="row" style="justify-content:flex-start"><input type="text" id="fillIn" placeholder="พิมพ์คำตอบ" autocomplete="off" autocapitalize="off" style="flex:1"><button id="fillGo">ส่งคำตอบ</button></div>`;
+    const inp = $('#fillIn'); setTimeout(() => inp.focus(), 50);
+    const go = () => { if (inp.value.trim()) submit(q.a.map(norm).includes(norm(inp.value)), null, inp.value); };
+    $('#fillGo').onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+  } else if (q.t === 'order') {
+    const words = shuffle(q.w.map((w, i) => ({ w, i })));
+    B.innerHTML = `<div style="color:var(--mute);font-size:14px">ประโยคของคุณ:</div><div class="zone" id="zAns"></div><div style="color:var(--mute);font-size:14px">แตะคำเพื่อเรียง:</div><div class="zone" id="zPool">${words.map(o => `<button class="tile" data-i="${o.i}">${esc(o.w)}</button>`).join('')}</div>
+      <div class="row" style="justify-content:flex-start"><button class="ghost" id="oReset">↺ เริ่มเรียงใหม่</button><button id="oGo" disabled>ส่งคำตอบ</button></div>`;
+    const redraw = () => {
+      $('#zAns').innerHTML = G.quiz.order.map((i, k) => `<button class="tile" data-k="${k}">${esc(q.w[i])}</button>`).join('');
+      $('#zAns').querySelectorAll('.tile').forEach(t => t.onclick = () => { if (G.quiz.done) return; G.quiz.order.splice(+t.dataset.k, 1); redraw(); });
+      $('#zPool').querySelectorAll('.tile').forEach(t => t.classList.toggle('dim', G.quiz.order.includes(+t.dataset.i)));
+      $('#oGo').disabled = G.quiz.order.length !== q.w.length;
+    };
+    $('#zPool').querySelectorAll('.tile').forEach(t => t.onclick = () => { if (G.quiz.done || G.quiz.order.includes(+t.dataset.i)) return; G.quiz.order.push(+t.dataset.i); SFX.click(); redraw(); });
+    $('#oReset').onclick = () => { if (!G.quiz.done) { G.quiz.order = []; redraw(); } };
+    $('#oGo').onclick = () => { const s = G.quiz.order.map(i => q.w[i]).join(' '); submit(q.a.includes(s), null, s); };
+    G.quiz.redraw = redraw;
+  } else if (q.t === 'err') {
+    B.innerHTML = '<div class="row" style="justify-content:flex-start">' + q.seg.map((s, i) => `<button class="seg" data-i="${i}">${esc(s)}</button>`).join('') + '</div>';
+    B.querySelectorAll('.seg').forEach(b => b.onclick = () => submit(+b.dataset.i === q.bad, b));
+  }
+  $('#quiz').classList.remove('hidden');
+}
+
+$('#hintBtn').onclick = () => {
+  const r = G.run, Z = G.quiz; if (!Z || Z.done || r.hintLeft < 1) return;
+  r.hintLeft--; r.hintUsed = true; $('#hintBtn').disabled = true; $('#hintBtn').textContent = '💡 Hint (0)';
+  const q = Z.q; let extra = '';
+  if (q.t === 'mc' || q.t === 'pic') { const w = shuffle([...$('#qbody').querySelectorAll('.opt')].filter(b => b.dataset.v !== q.a))[0]; if (w) { w.disabled = true; w.style.textDecoration = 'line-through'; } extra = 'ตัดตัวเลือกผิดออกให้ 1 ข้อแล้ว'; }
+  else if (q.t === 'fill') extra = `คำตอบขึ้นต้นด้วย “${esc(q.a[0].slice(0, 2))}…”`;
+  else if (q.t === 'order') { Z.order = [q.w.indexOf(q.a[0].split(' ')[0])]; Z.redraw(); extra = 'วางคำแรกให้แล้ว'; }
+  else if (q.t === 'err') { const w = shuffle([...$('#qbody').querySelectorAll('.seg')].filter(b => +b.dataset.i !== q.bad))[0]; if (w) { w.disabled = true; } extra = 'ตัดส่วนที่ถูกออกให้ 1 ส่วนแล้ว'; }
+  $('#qhint').innerHTML = `💡 ${esc(q.hint)}<br><small>${extra}</small>`; $('#qhint').classList.remove('hidden');
+  updateHUD();
+};
+
+function submit(ok, btn, typed) {
+  const Z = G.quiz; if (!Z || Z.done) return; Z.done = true; Z.ok = ok;
+  const r = G.run, L = LV[r.lv], q = Z.q;
+  r.answered++;
+  if (ok) {
+    r.correct++; r.score += L.pts; r.combo++; SFX.ok();
+    if (r.combo % 3 === 0) { r.comboBonus += 5; setTimeout(() => comboPop(`COMBO x${r.combo}! +5`), 100); }
+  } else { r.hearts--; r.lost++; r.combo = 0; SFX.bad(); flashRed(); }
+  // mark UI
+  $('#qbody').querySelectorAll('button').forEach(b => b.disabled = true);
+  if (q.t === 'mc' || q.t === 'pic') $('#qbody').querySelectorAll('.opt').forEach(b => { if (b.dataset.v === q.a) b.classList.add('ok'); else if (b === btn) b.classList.add('no'); });
+  if (q.t === 'err') $('#qbody').querySelectorAll('.seg').forEach(b => { if (+b.dataset.i === q.bad) b.classList.add('opt', 'no'); });
+  $('#hintBtn').disabled = true;
+  const ans = q.t === 'err' ? `ส่วนที่ผิด: <b>${esc(q.seg[q.bad])}</b><br>ประโยคที่ถูก: <b>${esc(q.fix)}</b>` : `คำตอบที่ถูก: <b>${esc(Array.isArray(q.a) ? q.a[0] : q.a)}</b>`;
+  const head = ok ? '✅ ถูกต้อง! +' + L.pts : (typed === '⏰' ? '⏰ หมดเวลา! −1 ❤️' : '❌ ยังไม่ถูก −1 ❤️');
+  const mine = !ok && typed && typed !== '⏰' ? `<div style="color:var(--mute)">คำตอบของคุณ: ${esc(typed)}</div>` : '';
+  const fb = $('#qfb'); fb.className = 'fb ' + (ok ? 'good' : 'badfb');
+  fb.innerHTML = `<h3>${head}</h3>${mine}<div>${ans}</div><div style="margin-top:6px">📘 ${esc(q.exp)}</div><div class="row" style="justify-content:flex-end;margin-top:10px"><button id="qCont">ไปต่อ ➜</button></div>`;
+  $('#qCont').onclick = closeQuiz; setTimeout(() => $('#qCont') && $('#qCont').focus(), 30);
+  updateHUD();
+}
+
+function closeQuiz() {
+  const Z = G.quiz; $('#quiz').classList.add('hidden'); G.quiz = null;
+  const r = G.run;
+  if (r.lv < 2) {
+    const o = r.orb; if (o) { o.alive = false; burst(o.g.position, Z.ok ? 0xffd166 : 0xff4d6d); world.remove(o.g); r.orb = null; }
+    if (r.hearts <= 0) return failLevel();
+    if (r.answered >= LV[r.lv].n) setTimeout(completeLevel, 500);
+  } else {
+    G.busy = true;
+    const pp = player.pos.clone().add(new THREE.Vector3(0, 1.4, 0)), bp = boss.g.position.clone().add(new THREE.Vector3(0, 3.2, 0));
+    if (Z.ok) shoot(pp, bp, LV[2].gem.hex, () => {
+      boss.hp--; boss.flash = .4; SFX.hit(); burst(bp, 0x3ddc84, 30); $('#bossFill').style.width = (boss.hp / 5 * 100) + '%';
+      if (boss.hp <= 0) { boss.dead = true; SFX.roar(); setTimeout(() => { burst(bp, 0xffc83d, 80, 12); burst(bp, 0x7d4bd8, 60, 10); }, 600); setTimeout(() => { G.busy = false; completeLevel(); }, 2000); }
+      else G.busy = false;
+    });
+    else shoot(bp, pp, 0xff3b3b, () => { SFX.hit(); flashRed(); burst(pp, 0xff3b3b); G.busy = false; if (r.hearts <= 0) failLevel(); });
+  }
+}
+
+function completeLevel() {
+  const r = G.run, L = LV[r.lv], mok = L.mission.ok(r), bonus = r.comboBonus + (mok ? 10 : 0);
+  const rec = { score: r.score, correct: r.correct, answered: r.answered, bonus, mission: mok };
+  const prev = G.best[r.lv]; const first = !prev;
+  if (!prev || rec.score + rec.bonus >= prev.score + prev.bonus) G.best[r.lv] = rec;
+  G.unlocked = Math.max(G.unlocked, Math.min(3, r.lv + 2)); saveProgress(); SFX.gem();
+  const last = r.lv === 2;
+  if (last) saveRecord();
+  showOv(`<h2 style="text-align:center">🎉 ผ่านด่าน ${L.name}!</h2>
+    <div class="gem" style="background:${L.gem.css};color:${L.gem.css}"></div>
+    <div style="text-align:center;font-weight:600">${first ? 'ได้รับ' : 'มีแล้ว'}: ${L.gem.name}</div>
+    <div class="stat"><div><b>${r.score}</b>คะแนน / ${L.max}</div><div><b>${r.correct}/${r.answered}</b>ตอบถูก</div><div><b>+${r.comboBonus}</b>Combo bonus</div><div><b>${mok ? '+10' : '—'}</b>${mok ? 'ภารกิจสำเร็จ' : 'ภารกิจไม่สำเร็จ'}</div></div>
+    <div class="row">${last ? '<button id="ovSum" class="big">🏆 ดูผลสรุป</button>' : '<button id="ovHub" class="big">🗺️ กลับแผนที่</button>'}<button class="ghost" id="ovAgain">↺ เล่นด่านนี้อีกครั้ง</button></div>`);
+  if ($('#ovSum')) $('#ovSum').onclick = () => { goHub(); showSummary(true); };
+  if ($('#ovHub')) $('#ovHub').onclick = goHub;
+  $('#ovAgain').onclick = () => startLevel(r.lv);
+  G.mode = 'menu';
+}
+function failLevel() {
+  const r = G.run;
+  showOv(`<h2>💔 หัวใจหมดแล้ว!</h2><p>คุณตอบถูก ${r.correct} จาก ${r.answered} ข้อใน ${LV[r.lv].name}</p><p style="color:var(--mute)">ทบทวน 📖 สรุปไวยากรณ์ แล้วลองใหม่ได้เลย — คำถามจะสุ่มใหม่ทุกครั้ง</p>
+    <div class="row"><button id="ovRetry" class="big">↺ ลองอีกครั้ง</button><button class="ghost" id="ovHub2">🗺️ กลับแผนที่</button><button class="ghost" id="ovG">📖 สรุปไวยากรณ์</button></div>`);
+  $('#ovRetry').onclick = () => startLevel(r.lv); $('#ovHub2').onclick = goHub; $('#ovG').onclick = () => showGuide(() => failLevel());
+  G.mode = 'menu';
+}
+
+/* =====================================================================
+   HUD & OVERLAYS
+   ===================================================================== */
+function updateHUD() {
+  const r = G.run, A = AVATARS[G.avatar];
+  $('#hPlayer').innerHTML = `<span style="width:14px;height:14px;border-radius:50%;background:${A.css};display:inline-block"></span>${esc(G.name)} <small>${r ? LV[r.lv].icon + ' ' + LV[r.lv].name : '🗺️ แผนที่โลก'}</small>`;
+  $('#hHearts').textContent = r ? '❤️'.repeat(Math.max(0, r.hearts)) + '🤍'.repeat(3 - Math.max(0, r.hearts)) : '';
+  $('#hScore').innerHTML = r ? `⭐ ${r.score}` : `⭐ รวม ${totalScore()}/400`;
+  $('#hCombo').innerHTML = r && r.combo > 1 ? `🔥 x${r.combo}` : '';
+  $('#hGems').innerHTML = LV.map((L, i) => `<span class="gemdot" title="${L.gem.name}" style="${G.best[i] ? `background:${L.gem.css};border-color:#fff;box-shadow:0 0 8px ${L.gem.css}` : ''}"></span>`).join('');
+  const m = $('#mission');
+  if (r) { m.classList.remove('hidden'); m.innerHTML = `🎯 ${r.lv < 2 ? `คริสตัล ${r.answered}/${LV[r.lv].n}` : 'โค่น Grammar Golem'} · ⭐ ${LV[r.lv].mission.text.replace('ภารกิจ: ', '')} · 💡 ${r.hintLeft}`; }
+  else { m.classList.remove('hidden'); m.innerHTML = `🎯 เดินเข้าประตูมิติแล้วกด E เพื่อเข้าด่าน · Gems ${G.best.filter(Boolean).length}/3`; }
+}
+function showOv(html) { $('#ovp').innerHTML = html; $('#ov').classList.remove('hidden'); }
+function closeOv() { $('#ov').classList.add('hidden'); }
+
+function showMap() {
+  if (G.run) return;
+  showOv(`<h2>🗺️ เลือกด่าน</h2><div style="color:var(--mute)">ความคืบหน้า · คะแนนรวม ${totalScore()}/400 (โบนัส ${totalBonus()}/50)</div>
+  <div class="lvcards">${LV.map((L, i) => { const b = G.best[i], open = i < G.unlocked;
+    return `<div class="lvc ${open && !b ? 'cur' : ''}"><div class="ic">${open ? L.icon : '🔒'}</div><div><b>${L.name}</b> <small>· ${L.diff} · ${L.pts} คะแนน/ข้อ</small><div class="prog"><i style="width:${b ? b.score / L.max * 100 : 0}%"></i></div><small>${b ? `ดีที่สุด ${b.score}/${L.max} · โบนัส +${b.bonus} · 💎 ${L.gem.name}` : open ? 'ยังไม่ผ่าน' : 'ผ่านด่านก่อนหน้าเพื่อปลดล็อก'}</small></div>
+    <button ${open ? '' : 'disabled'} data-lv="${i}">${b ? 'เล่นอีก' : 'เข้าด่าน'}</button></div>`; }).join('')}</div>
+  <div class="row">${G.best[2] ? '<button class="ghost" id="ovSum2">🏆 ผลสรุป</button>' : ''}<button class="ghost" id="ovClose">ปิด</button></div>`);
+  $('#ovp').querySelectorAll('[data-lv]').forEach(b => b.onclick = () => startLevel(+b.dataset.lv));
+  $('#ovClose').onclick = closeOv; if ($('#ovSum2')) $('#ovSum2').onclick = () => showSummary(false);
+}
+
+function saveRecord() {
+  const c = G.best.reduce((s, b) => s + (b ? b.correct : 0), 0), a = G.best.reduce((s, b) => s + (b ? b.answered : 0), 0);
+  const rec = { id: Date.now(), name: G.name, avatar: AVATARS[G.avatar].name, l1: G.best[0]?.score || 0, l2: G.best[1]?.score || 0, l3: G.best[2]?.score || 0, bonus: totalBonus(), total: totalScore(), acc: a ? Math.round(c / a * 100) : 0, rank: rankOf(totalScore()), date: new Date().toLocaleString('th-TH') };
+  const all = store.get('cq_board', []); all.push(rec); store.set('cq_board', all); G.lastId = rec.id;
+}
+function boardRows(limit) { return store.get('cq_board', []).slice().sort((a, b) => b.total - a.total || b.acc - a.acc).slice(0, limit); }
+
+function showSummary() {
+  const t = totalScore(), rk = rankOf(t);
+  const c = G.best.reduce((s, b) => s + (b ? b.correct : 0), 0), a = G.best.reduce((s, b) => s + (b ? b.answered : 0), 0);
+  const all = store.get('cq_board', []).slice().sort((x, y) => y.total - x.total || y.acc - x.acc);
+  const pos = all.findIndex(r => r.id === G.lastId) + 1;
+  showOv(`<h2 style="text-align:center">🏆 สรุปผลการผจญภัย</h2>
+   <div class="rank">${rk}</div><div style="text-align:center;color:var(--mute)">${rankTh[rk]}</div>
+   <div class="stat"><div><b>${t}</b>คะแนน / 400</div><div><b>${a ? Math.round(c / a * 100) : 0}%</b>ความถูกต้อง</div><div><b>${pos ? '#' + pos : '—'}</b>อันดับ</div><div><b>${G.best.filter(Boolean).length}/3</b>Gems</div></div>
+   <table><thead><tr><th>ด่าน</th><th>คะแนน</th><th>ถูก</th><th>โบนัส</th></tr></thead><tbody>
+   ${LV.map((L, i) => `<tr><td>${L.icon} ${L.name}</td><td>${G.best[i] ? G.best[i].score : 0}/${L.max}</td><td>${G.best[i] ? G.best[i].correct + '/' + G.best[i].answered : '—'}</td><td>+${G.best[i] ? G.best[i].bonus : 0}</td></tr>`).join('')}
+   <tr><td><b>Combo / Mission (สูงสุด 50)</b></td><td colspan="3"><b>+${totalBonus()}</b></td></tr></tbody></table>
+   <p style="color:var(--mute);font-size:14px">เกณฑ์: 320–400 Comparison Master · 240–319 Grammar Expert · 160–239 Rising Explorer · ต่ำกว่า 160 Beginner Explorer</p>
+   <div class="row"><button id="ovB">🏆 Leaderboard</button><button class="ghost" id="ovNew">↺ เริ่มผจญภัยใหม่</button><button class="ghost" id="ovC">กลับแผนที่</button></div>`);
+  $('#ovB').onclick = () => showBoard(showSummary); $('#ovC').onclick = closeOv;
+  $('#ovNew').onclick = () => { G.best = [null, null, null]; G.unlocked = 1; saveProgress(); goHub(); updateHUD(); };
+}
+function showBoard(back) {
+  const rows = boardRows(10);
+  showOv(`<h2>🏆 Leaderboard</h2><div style="color:var(--mute);font-size:14px">10 อันดับแรกที่เล่นบนเครื่องนี้</div>
+   <div class="scroll"><table><thead><tr><th>#</th><th>ผู้เล่น</th><th>คะแนน</th><th>ถูก</th><th>ระดับ</th></tr></thead><tbody>
+   ${rows.length ? rows.map((r, i) => `<tr class="${r.id === G.lastId ? 'me' : ''}"><td>${['🥇', '🥈', '🥉'][i] || i + 1}</td><td>${esc(r.name)}</td><td><b>${r.total}</b></td><td>${r.acc}%</td><td>${esc(r.rank)}</td></tr>`).join('') : '<tr><td colspan="5">ยังไม่มีผู้เล่นที่ผ่านครบ 3 ด่าน</td></tr>'}
+   </tbody></table></div><div class="row" style="margin-top:12px"><button class="ghost" id="ovBack">← กลับ</button></div>`);
+  $('#ovBack').onclick = () => back ? back() : closeOv();
+}
+function showTeacher() {
+  const all = store.get('cq_board', []).slice().sort((a, b) => b.id - a.id);
+  const avg = all.length ? Math.round(all.reduce((s, r) => s + r.total, 0) / all.length) : 0;
+  const csv = ['Name,Avatar,Comparative(100),Superlative(100),Boss(150),Bonus(50),Total(400),Accuracy%,Rank,Date'].concat(all.map(r => [r.name, r.avatar, r.l1, r.l2, r.l3, r.bonus, r.total, r.acc, r.rank, r.date].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))).join('\n');
+  showOv(`<h2>👩‍🏫 ผลคะแนนนักเรียน</h2><div style="color:var(--mute);font-size:14px">ข้อมูลเก็บในเบราว์เซอร์ของเครื่องนี้ (เหมาะกับคอมพิวเตอร์ห้องเรียนที่ใช้ร่วมกัน)</div>
+   <div class="stat"><div><b>${all.length}</b>ครั้งที่เล่นจบ</div><div><b>${avg}</b>คะแนนเฉลี่ย</div><div><b>${all.filter(r => r.total >= 320).length}</b>Comparison Master</div></div>
+   <div class="scroll"><table><thead><tr><th>ชื่อ</th><th>Comp.</th><th>Super.</th><th>Boss</th><th>โบนัส</th><th>รวม</th><th>ถูก</th><th>ระดับ</th><th>วันที่</th></tr></thead><tbody>
+   ${all.length ? all.map(r => `<tr><td>${esc(r.name)}</td><td>${r.l1}</td><td>${r.l2}</td><td>${r.l3}</td><td>${r.bonus}</td><td><b>${r.total}</b></td><td>${r.acc}%</td><td>${esc(r.rank)}</td><td style="white-space:nowrap">${esc(r.date)}</td></tr>`).join('') : '<tr><td colspan="9">ยังไม่มีข้อมูล</td></tr>'}
+   </tbody></table></div>
+   <div class="row" style="margin-top:12px;justify-content:space-between"><button class="ghost" id="ovBack">← กลับ</button><span class="row"><button id="ovCsv">📋 คัดลอก CSV</button><button class="ghost" id="ovClr" style="color:#ffb3c1">🗑 ล้างข้อมูล</button></span></div>
+   <div id="tMsg" style="color:var(--mute);margin-top:6px"></div>`);
+  $('#ovBack').onclick = closeOv;
+  $('#ovCsv').onclick = async () => { try { await navigator.clipboard.writeText(csv); $('#tMsg').textContent = 'คัดลอกแล้ว — วางลงใน Excel หรือ Google Sheets ได้เลย'; } catch (e) { $('#tMsg').innerHTML = '<textarea style="width:100%;height:120px">' + esc(csv) + '</textarea>'; } };
+  let armed = false;
+  $('#ovClr').onclick = () => { if (!armed) { armed = true; $('#ovClr').textContent = 'กดอีกครั้งเพื่อยืนยันการล้าง'; return; } store.set('cq_board', []); showTeacher(); };
+}
+function showGuide(back) {
+  const R = [['Comparative', 'adj-er + than', 'Tom is taller than John.', 'คำพยางค์เดียว / 2 พยางค์ลงท้าย y'],
+    ['Comparative', 'more + adj + than', 'Math is more difficult than English.', 'คำ 2 พยางค์ขึ้นไป'],
+    ['Superlative', 'the + adj-est', 'She is the tallest.', 'เปรียบเทียบ 3 สิ่งขึ้นไป'],
+    ['Superlative', 'the most + adj', 'It is the most beautiful place.', 'คำยาวหลายพยางค์'],
+    ['Equality', 'as + adj + as', 'He is as tall as me.', 'เท่ากัน — ใช้รูปปกติ'],
+    ['Inequality', 'not as + adj + as', 'This test is not as easy as that one.', 'ไม่เท่ากัน (น้อยกว่า)'],
+    ['Inferiority', 'less + adj + than', 'This car is less expensive than that one.', 'น้อยกว่า — ใช้รูปปกติ']];
+  showOv(`<h2>📖 สรุปไวยากรณ์ Comparisons</h2><div class="scroll"><table><thead><tr><th>ประเภท</th><th>โครงสร้าง</th><th>ตัวอย่าง</th><th>ใช้เมื่อ</th></tr></thead><tbody>
+   ${R.map(r => `<tr><td>${r[0]}</td><td><b style="color:var(--gold)">${r[1]}</b></td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</tbody></table></div>
+   <h3 style="margin-top:14px">กฎการสะกด</h3>
+   <ul><li>ลงท้าย e → เติม -r / -st: large → larger → the largest</li><li>พยัญชนะ + y → i: happy → happier → the happiest</li><li>CVC สั้น → ซ้อนตัวสะกด: big → bigger → the biggest</li>
+   <li>คำผิดรูป: good → better → the best · bad → worse → the worst · far → farther → the farthest</li>
+   <li>⚠️ ห้ามซ้อน: <s>more cheaper</s>, <s>the most tallest</s> · as/not as + รูปปกติ · less + adj + <b>than</b></li></ul>
+   <div class="row"><button id="ovBack">เข้าใจแล้ว</button></div>`);
+  $('#ovBack').onclick = () => back ? back() : closeOv();
+}
+function showHelp() {
+  showOv(`<h2>🎮 วิธีเล่น</h2>
+   <p>${isTouch ? '🕹️ ใช้จอยสติ๊กซ้ายล่างเพื่อเดิน · ⤒ กระโดด · ✋ โต้ตอบ' : '⌨️ WASD / ลูกศร = เดิน · Space = กระโดด · E = โต้ตอบ · Esc = หยุดชั่วคราว'}</p>
+   <ol><li>เดินไปที่ <b>ประตูมิติ</b> แล้วกด E เพื่อเข้าด่าน (ด่านถัดไปปลดล็อกเมื่อผ่านด่านก่อน)</li>
+   <li>เดินชน <b>คริสตัลสีทอง ?</b> เพื่อเปิดโจทย์ ตอบก่อนหมดเวลา</li>
+   <li>ด่านภูเขามีคริสตัลบนแท่นหิน — ต้อง <b>กระโดด</b> ขึ้นไป</li>
+   <li>ด่านบอส: เข้าใกล้ Grammar Golem แล้วกด E — ตอบถูกยิงบอส, ตอบผิดโดนบอสโจมตี</li>
+   <li>ผ่านด่านรับ <b>Comparison Gem</b> ครบ 3 ชนิดเพื่อเป็นแชมป์!</li></ol>
+   <p style="color:var(--mute)">คะแนนเต็ม 400 = ด่าน 1 (100) + ด่าน 2 (100) + บอส (150) + Combo/Mission (50)</p>
+   <div class="row"><button id="ovBack" class="big">ลุยเลย!</button></div>`);
+  $('#ovBack').onclick = closeOv;
+}
+function togglePause() {
+  if (G.mode !== 'play' || G.quiz) return;
+  if (!$('#ov').classList.contains('hidden')) { closeOv(); return; }
+  showOv(`<h2>⏸ หยุดชั่วคราว</h2><div class="row" style="flex-direction:column;align-items:stretch">
+   <button id="pRes">▶ เล่นต่อ</button><button class="ghost" id="pHelp">🎮 วิธีเล่น</button>
+   ${G.run ? '<button class="ghost" id="pRe">↺ เริ่มด่านนี้ใหม่</button><button class="ghost" id="pHub">🗺️ ออกจากด่าน กลับแผนที่</button>' : '<button class="ghost" id="pTitle">🏠 หน้าแรก</button>'}</div>`);
+  $('#pRes').onclick = closeOv; $('#pHelp').onclick = showHelp;
+  if ($('#pRe')) { $('#pRe').onclick = () => startLevel(G.run.lv); $('#pHub').onclick = goHub; }
+  if ($('#pTitle')) $('#pTitle').onclick = () => { closeOv(); toTitle(); };
+}
+
+/* =====================================================================
+   SCREENS: title & select
+   ===================================================================== */
+function toTitle() {
+  G.mode = 'title'; G.run = null; buildHub();
+  ['#hud', '#touch', '#select'].forEach(s => $(s).classList.add('hidden')); $('#title').classList.remove('hidden');
+}
+function toSelect() {
+  audio(); SFX.click(); G.mode = 'select'; $('#title').classList.add('hidden'); $('#select').classList.remove('hidden');
+  $('#pname').value = G.name;
+  $('#avs').innerHTML = AVATARS.map((A, i) => `<button class="av ${i === G.avatar ? 'on' : ''}" data-i="${i}"><i style="background:${A.css}"></i>${A.name}</button>`).join('');
+  $('#avDesc').textContent = AVATARS[G.avatar].th;
+  $('#avs').querySelectorAll('.av').forEach(b => b.onclick = () => { G.avatar = +b.dataset.i; SFX.click(); placePlayer(); toSelect(); });
+}
+$('#bStart').onclick = toSelect;
+$('#bBack1').onclick = () => { $('#select').classList.add('hidden'); toTitle(); };
+$('#bGo').onclick = () => {
+  const n = $('#pname').value.trim(); if (!n) { $('#pname').focus(); $('#pname').style.borderColor = 'var(--bad)'; return; }
+  G.name = n; saveProgress(); audio(); SFX.gem();
+  $('#select').classList.add('hidden'); $('#hud').classList.remove('hidden'); if (isTouch) { $('#touch').classList.remove('hidden'); $('#help').classList.add('hidden'); }
+  document.activeElement.blur(); goHub(); showHelp();
+};
+$('#pname').onkeydown = e => { if (e.key === 'Enter') $('#bGo').click(); };
+$('#bBoard').onclick = () => showBoard(); $('#bTeacher').onclick = showTeacher; $('#bGuide1').onclick = () => showGuide();
+$('#bMap').onclick = () => { if (G.run) togglePause(); else showMap(); };
+$('#bGuide').onclick = () => { if (!G.quiz) showGuide(); };
+$('#bPause').onclick = togglePause;
+$('#bMusic').onclick = () => { audio(); snd.music = !snd.music; $('#bMusic').style.opacity = snd.music ? 1 : .4; };
+$('#bSfx').onclick = () => { audio(); snd.sfx = !snd.sfx; $('#bSfx').textContent = snd.sfx ? '🔊' : '🔇'; };
+$('#ov').addEventListener('click', e => { if (e.target.id === 'ov' && G.mode === 'play' && !G.run?.done) { /* click outside does nothing to avoid accidental exits */ } });
+
+/* =====================================================================
+   MAIN LOOP
+   ===================================================================== */
+const camPos = new THREE.Vector3(0, 10, 20), look = new THREE.Vector3();
+let last = performance.now();
+function update(dt, t) {
+  const P = player, av = P.av;
+  // movement
+  let mx = 0, mz = 0;
+  if (canMove()) {
+    mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + joy.x;
+    mz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + joy.y;
+    const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; }
+  }
+  const moving = Math.hypot(mx, mz) > .1;
+  if (moving) { P.pos.x += mx * 7 * dt; P.pos.z += mz * 7 * dt; const tgt = Math.atan2(mx, mz); let d = tgt - P.face; d = Math.atan2(Math.sin(d), Math.cos(d)); P.face += d * Math.min(1, dt * 12); }
+  // colliders
+  for (const c of cols) { if (!c.r) continue; const dx = P.pos.x - c.x, dz = P.pos.z - c.z, d = Math.hypot(dx, dz), m = c.r + .45; if (d < m && d > 0) { P.pos.x = c.x + dx / d * m; P.pos.z = c.z + dz / d * m; } }
+  const dc = Math.hypot(P.pos.x, P.pos.z); if (dc > BOUND) { P.pos.x *= BOUND / dc; P.pos.z *= BOUND / dc; }
+  if (G.scene === 'k0' && P.pos.z < -18.6) P.pos.z = -18.6;
+  // platforms
+  let gy = 0;
+  for (const p of plats) {
+    const hx = p.w / 2 + .35, hz = p.d / 2 + .35, dx = P.pos.x - p.x, dz = P.pos.z - p.z;
+    if (Math.abs(dx) < hx && Math.abs(dz) < hz) {
+      if (P.pos.y >= p.h - .3) gy = Math.max(gy, p.h);
+      else { const ox = hx - Math.abs(dx), oz = hz - Math.abs(dz); if (ox < oz) P.pos.x = p.x + Math.sign(dx) * hx; else P.pos.z = p.z + Math.sign(dz) * hz; }
+    }
+  }
+  P.vy -= 25 * dt; P.pos.y += P.vy * dt;
+  if (P.pos.y <= gy) { P.pos.y = gy; P.vy = 0; P.ground = true; } else if (P.pos.y > gy + .05) P.ground = false;
+  // animate avatar
+  if (av) {
+    av.g.position.copy(P.pos); av.g.rotation.y = P.face;
+    P.phase += dt * (moving ? 11 : 2);
+    const sw = moving ? Math.sin(P.phase) * .7 : 0;
+    av.legL.rotation.x = sw; av.legR.rotation.x = -sw; av.armL.rotation.x = -sw * .8; av.armR.rotation.x = sw * .8;
+    av.body.position.y = 1.15 + (moving ? Math.abs(Math.sin(P.phase)) * .06 : Math.sin(t * 2) * .02);
+    if (!P.ground) { av.legL.rotation.x = -.5; av.legR.rotation.x = .3; av.armL.rotation.x = av.armR.rotation.x = -2.5; }
+    if (G.mode === 'select') av.g.rotation.y = t * .8;
+  }
+  // orbs
+  for (const o of orbs) { if (!o.alive) continue; o.gem.rotation.y = t * 2; o.ring.rotation.x = t; o.ring.rotation.y = t * .7; o.g.position.y = o.base + Math.sin(t * 2 + o.idx) * .2;
+    if (canMove() && G.run && !G.run.orb) { const d = P.pos.clone().add(new THREE.Vector3(0, 1, 0)).distanceTo(o.g.position); if (d < 1.7) { G.run.orb = o; SFX.orb(); burst(o.g.position, 0xffd166, 12, 4); askNext(); } } }
+  // interactables
+  nearAct = null;
+  if (G.mode === 'play') for (const a of acts) { if (Math.hypot(P.pos.x - a.x, P.pos.z - a.z) < a.r) nearAct = a; }
+  const pr = $('#prompt');
+  if (nearAct && canMove()) {
+    const k = isTouch ? 'แตะ ✋' : 'กด E';
+    pr.innerHTML = nearAct.kind === 'portal' ? (nearAct.open ? `${k} เพื่อเข้า ${LV[nearAct.lv].icon} <b>${LV[nearAct.lv].name}</b>` : `🔒 ต้องผ่าน ${LV[nearAct.lv - 1].name} ก่อน`)
+      : (boss && !boss.dead && !G.busy ? `⚔️ ${k} เพื่อโจมตี Grammar Golem ด้วยไวยากรณ์!` : '');
+    pr.classList.toggle('hidden', !pr.innerHTML);
+  } else pr.classList.add('hidden');
+  // boss
+  if (boss) {
+    const b = boss.g;
+    if (!boss.dead) { b.position.y = Math.sin(t * 1.5) * .3; b.rotation.y = Math.atan2(P.pos.x - b.position.x, P.pos.z - b.position.z) * .6; }
+    else { b.scale.multiplyScalar(Math.max(0, 1 - dt * 1.5)); b.rotation.y += dt * 8; }
+    if (boss.flash > 0) { boss.flash -= dt; boss.torso.material.emissive.setHex(0xffffff); boss.torso.material.emissiveIntensity = boss.flash * 2; }
+    else { boss.torso.material.emissive.setHex(0x220033); boss.torso.material.emissiveIntensity = .4; }
+  }
+  // world anims, particles, shots, snow
+  anims.forEach(f => f(t));
+  for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.life -= dt; p.v.y -= 15 * dt; p.m.position.addScaledVector(p.v, dt); p.m.scale.setScalar(Math.max(.01, p.life)); if (p.life <= 0) { world.remove(p.m); parts.splice(i, 1); } }
+  for (let i = shots.length - 1; i >= 0; i--) { const s = shots[i]; s.t += dt / .6; s.m.position.lerpVectors(s.a, s.b, Math.min(1, s.t)); s.m.position.y += Math.sin(Math.min(1, s.t) * Math.PI) * 2;
+    if (Math.random() < .6) burst(s.m.position, s.color, 1, 1);
+    if (s.t >= 1) { world.remove(s.m); shots.splice(i, 1); s.cb && s.cb(); } }
+  if (snow) { const a = snow.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let y = a.getY(i) - dt * 2; if (y < 0) y = 25; a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(t + i) * dt * .3); } a.needsUpdate = true; }
+  // quiz timer
+  const Z = G.quiz;
+  if (Z && !Z.done) { Z.time -= dt; const L = LV[G.run.lv], f = Math.max(0, Z.time / L.time);
+    $('#tbar').style.width = f * 100 + '%'; $('#tbar').classList.toggle('low', f < .3); $('#ttext').textContent = `⏱ เหลือ ${Math.ceil(Math.max(0, Z.time))} วินาที`;
+    if (Z.time <= 0) submit(false, null, '⏰'); }
+  // camera
+  if (G.mode === 'title') { camPos.set(Math.cos(t * .12) * 26, 12, Math.sin(t * .12) * 26); look.set(0, 2, 0); }
+  else if (G.mode === 'select') { const w = innerWidth > 700 ? 1.6 : 0; camPos.lerp(new THREE.Vector3(P.pos.x + w, 2.4, P.pos.z + 5.5), Math.min(1, dt * 4)); look.set(P.pos.x + w, 1.3, P.pos.z); }
+  else { const back = G.scene === 'k2' ? 13 : 11; camPos.lerp(new THREE.Vector3(P.pos.x, P.pos.y + 7.5, P.pos.z + back), Math.min(1, dt * 5)); look.set(P.pos.x, P.pos.y + 1.5, P.pos.z - (G.scene === 'k2' ? 3 : 0)); }
+  camera.position.copy(camPos);
+  if (shake > 0) { shake -= dt; camera.position.x += (Math.random() - .5) * shake; camera.position.y += (Math.random() - .5) * shake; }
+  camera.lookAt(look);
+  sun.position.set(P.pos.x + 18, 30, P.pos.z + 14); sun.target.position.copy(P.pos); sun.target.updateMatrixWorld();
+}
+function loop(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; update(dt, now / 1000); renderer.render(scene, camera); requestAnimationFrame(loop); }
+
+function start(data) {
+  if (data && data.name !== undefined) { G.name = data.name; G.avatar = data.avatar || 0; G.best = data.best || G.best; G.unlocked = data.unlocked || G.unlocked; }
+  $('#loading').remove(); toTitle(); requestAnimationFrame(loop);
+}
+const boot = () => window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+Promise.race([document.fonts ? document.fonts.ready : Promise.resolve(), new Promise(r => setTimeout(r, 1500))]).then(boot);
+}
+</script>
+</body>
+</html>
